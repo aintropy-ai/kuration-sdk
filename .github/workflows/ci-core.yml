@@ -97,6 +97,10 @@ jobs:
       - name: Install pinned audit tool
         run: >-
           python -m pip install -c .github/constraints/release.txt pip-audit
+      # GHSA-rr9w-vmjp-9cg9 (Pillow ImageMath INT32_MIN divide, CVE-2026-137940) has no fixed release
+      # (13.0.0 is the latest). The SDK never calls PIL.ImageMath, so the audit ignores it. Remove the
+      # ignore as soon as a patched Pillow is released and raise the Pillow minimum to it.
       - name: Audit the resolved minimum dependency graph
         run: >-
           python -m pip_audit -r .github/constraints/minimum.txt
+          --ignore-vuln GHSA-rr9w-vmjp-9cg9
