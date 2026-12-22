@@ -138,6 +138,9 @@ def _inference(report: dict[str, Any], verdict: str) -> str:
         parts.append(f"{rate['gaps']} timestamp gap(s), longest {rate['longest_gap_sec']:.2f} s")
     elif report["summary"]["frame_rate"] == "uneven":
         parts.append("uneven frame timing")
+    counts = report["frame_count"]
+    if not counts["matches"]:
+        parts.append(f"header says {counts['declared']} frames but {counts['decoded']} decode")
     if report["summary"]["resolution"] == "low":
         res = report["resolution"]
         parts.append(f"short side {res['short_side']} px is below {res['min_short_side']}")
@@ -204,6 +207,11 @@ def video_quality_report(source: str, *, provider=None, window: int = 10, max_wi
                        "below_min_short_side": bool(short_side < min_short_side),
                        "min_short_side": min_short_side},
         "frame_rate": _frame_rate(timestamps, meta.average_rate, gap_factor),
+        # Why compare the declared and the decoded count: a file cut short by a failed copy or
+        # upload still opens, but fewer frames come out than the header promises.
+        "frame_count": {"declared": meta.frame_count, "decoded": count,
+                        "matches": meta.frame_count is None
+                        or abs(meta.frame_count - count) <= 1},
     }
 
     # Why sample windows instead of decoding everything: quality problems tend to last seconds,

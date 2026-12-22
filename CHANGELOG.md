@@ -10,8 +10,12 @@ change documented APIs with the notice and deprecation process in `docs/compatib
   measures, time intervals flagged for `blur`, `underexposed`, `overexposed`, `artifacts` and
   `frozen`, and a short `summary` (resolution and frame-rate labels, share of clean windows, and a final `verdict` with a one-sentence `inference`). Each measure carries a comment on why it is useful, and the default limits were set from damage tests on six public clips. It decodes a bounded number of windows for the pixel measures, but reads every frame once to get timestamps, so a very long file still takes time. The limits are
   uncalibrated starting points. See `docs/frame-quality.md`.
-- `aintropy/frame-quality` has a new output, `frame_blockiness_mean`, for block-grid compression
-  artifacts (about 1.0 means none).
+- `aintropy/frame-quality` has two new outputs: `frame_blockiness_mean`, for block-grid compression
+  artifacts (about 1.0 means none), and `frame_noise_mean`, an estimate of sensor noise in grey
+  levels. `video_quality_report` also compares the frame count in the header with the frames that
+  decode, never flags `frozen` on windows under 4 frames, and treats a file whose only issue is
+  `frozen` as at most `usable`. A mirrored rotation tag is left alone, and frame-quality now needs
+  uint8 frames.
 - New `aintropy/frame-quality` operator (`.frame_quality()`): generic image-quality measures for
   every window of video frames, using only NumPy: sharpness, brightness, contrast, blown-out and
   crushed pixels, black frames and frozen frames. It adds numbers for `.filter(...)`, `.bin(...)`

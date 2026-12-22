@@ -259,3 +259,16 @@ def test_mirrored_display_matrix_is_not_a_rotation():
 
     assert _display_rotation(frame([-1, 0, 0, 0, 1, 0, 0, 0, 1])) == 0     # mirrored
     assert _display_rotation(frame([0, 1, 0, -1, 0, 0, 0, 0, 1])) == 180   # plain rotation
+
+
+def test_frame_count_mismatch_is_reported():
+    class Declares100(Footage):
+        def probe(self, uri):
+            meta = super().probe(uri)
+            return VideoMetadata(uri, meta.width, meta.height, 100, meta.duration, self.fps)
+
+    report = video_quality_report("x.mp4", provider=Declares100(sharp_frames(40)), window=5)
+    assert report["frame_count"] == {"declared": 100, "decoded": 40, "matches": False}
+    assert "header says 100 frames but 40 decode" in report["summary"]["inference"]
+    ok = video_quality_report("x.mp4", provider=Footage(sharp_frames(40)), window=5)
+    assert ok["frame_count"]["matches"]

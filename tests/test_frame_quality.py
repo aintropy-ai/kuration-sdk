@@ -242,3 +242,25 @@ def test_blockiness_reads_one_for_flat_and_noise_and_high_for_a_block_grid():
     assert _blockiness(grid.astype(np.float32)) > 5
     assert _blockiness(np.zeros((10, 10), np.float32)) == 1.0          # too small for a grid
     assert measure(np.stack([grid[..., None].repeat(3, 2)] * 2))["frame_blockiness_mean"] > 5
+
+
+def test_noise_estimate_tracks_added_gaussian_noise():
+    from kuration.core.frame_quality import _noise_sigma
+
+    rng = np.random.default_rng(0)
+    base = np.tile(np.linspace(60, 190, 128, dtype=np.float32), (96, 1))   # smooth gradient
+    assert _noise_sigma(base) < 0.5
+    readings = [_noise_sigma(base + rng.normal(0, s, base.shape).astype(np.float32))
+                for s in (2, 5, 10, 20)]
+    assert readings == sorted(readings)
+    for reading, s in zip(readings, (2, 5, 10, 20), strict=True):
+        assert reading == pytest.approx(s, rel=0.15)
+    assert _noise_sigma(np.zeros((2, 2), np.float32)) == 0.0
+
+
+def test_noise_is_reported_per_window():
+    rng = np.random.default_rng(1)
+    grey = rng.normal(0, 8, (3, H, W, 1))     # the same noise in all three channels
+    noisy = np.clip(100 + grey, 0, 255).repeat(3, axis=3).astype(np.uint8)
+    assert measure(noisy)["frame_noise_mean"] == pytest.approx(8, rel=0.2)
+    assert measure(flat(100, 3))["frame_noise_mean"] == 0.0

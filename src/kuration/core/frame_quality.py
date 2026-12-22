@@ -41,6 +41,15 @@ camera model, so it applies to any footage a pipeline can read:
     service shows a visible 8x8 grid. A model can learn the grid instead of the scene, and it
     hides fine detail. Sharpness alone misses this, because block edges add false "sharpness".
 
+``frame_noise_mean``
+    Estimated standard deviation of sensor noise in grey levels (0 to 255), from Immerkaer's fast
+    noise estimate: a Laplacian-difference filter that responds to noise and almost not to edges,
+    averaged over the window's frames.
+    Why: dark, high-gain or heavily compressed footage is noisy, and noise hides fine detail,
+    wastes bits and looks like texture to a model. Sharpness cannot see it, because noise adds
+    edges and reads as sharper. Bright, clean footage reads near 1 to 2; strongly textured
+    footage reads a little too high, since texture leaks into the estimate.
+
 Sharpness depends on resolution, so compare it between footage of the same size. The defaults
 are starting points, not calibrated limits; look at the distribution on your own data first.
 """
@@ -62,6 +71,7 @@ OUTPUT_KEYS = (
     "frame_clipped_low_fraction",
     "frame_frozen_fraction",
     "frame_blockiness_mean",
+    "frame_noise_mean",
 )
 
 PARAMETERS: dict[str, Any] = {
@@ -119,6 +129,16 @@ def _blockiness(luma: np.ndarray, block: int = 8) -> float:
     return float(np.mean(ratios)) if ratios else 1.0
 
 
+def _noise_sigma(luma: np.ndarray) -> float:
+    """Immerkaer's fast noise estimate (CVIU 1996): noise standard deviation in grey levels."""
+    if luma.shape[0] < 3 or luma.shape[1] < 3:
+        return 0.0
+    n = (luma[:-2, :-2] - 2 * luma[:-2, 1:-1] + luma[:-2, 2:]
+         - 2 * luma[1:-1, :-2] + 4 * luma[1:-1, 1:-1] - 2 * luma[1:-1, 2:]
+         + luma[2:, :-2] - 2 * luma[2:, 1:-1] + luma[2:, 2:])
+    return float(np.sqrt(np.pi / 2.0) * np.abs(n).mean() / 6.0)
+
+
 def _laplacian_variance(luma: np.ndarray) -> float:
     if luma.shape[0] < 3 or luma.shape[1] < 3:
         return 0.0
@@ -143,7 +163,7 @@ class FrameQuality:
             raise ValueError("frame-quality low_clip must be below high_clip")
 
     def _window(self, frames: np.ndarray, weights: np.ndarray) -> list[float]:
-        sharpness, brightness, contrast, blocky = [], [], [], []
+        sharpness, brightness, contrast, blocky, noise = [], [], [], [], []
         high = low = 0.0
         dark = frozen = pairs = 0
         previous = None
@@ -156,6 +176,7 @@ class FrameQuality:
             brightness.append(mean)
             contrast.append(float(luma.std()))
             blocky.append(_blockiness(luma))
+            noise.append(_noise_sigma(luma))
             dark += mean < self.dark_threshold             # black or near-black frame
             # Clipped share is per pixel, so a half-blown frame counts even if its mean is fine.
             high += float((luma >= self.high_clip).mean())
@@ -170,7 +191,8 @@ class FrameQuality:
             raise ValueError("frame-quality got a window with no frames")
         return [float(np.mean(sharpness)), float(np.min(sharpness)), float(np.mean(brightness)),
                 float(np.mean(contrast)), dark / count, high / count, low / count,
-                frozen / pairs if pairs else 0.0, float(np.mean(blocky))]
+                frozen / pairs if pairs else 0.0, float(np.mean(blocky)),
+                float(np.mean(noise))]
 
     def transform_batch(self, batch, ctx):
         typed = hasattr(ctx, "input_token")
