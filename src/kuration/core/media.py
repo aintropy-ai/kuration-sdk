@@ -79,16 +79,20 @@ def _display_rotation(frame) -> int:
     landscape) and add a rotation tag. The value follows ffmpeg's convention:
     counter-clockwise degrees to apply for display. Only right-angle rotations are applied.
     """
+    matrix = None
+    try:   # the display matrix side data is a 3x3 matrix in 16.16 fixed point
+        raw = frame.side_data.get("DISPLAYMATRIX")
+        if raw is not None:
+            matrix = np.frombuffer(bytes(raw), dtype="<i4") / 65536.0
+    except Exception:
+        matrix = None
+    if matrix is not None and len(matrix) >= 5 and matrix[0] * matrix[4] - matrix[1] * matrix[3] < 0:
+        return 0   # a mirrored picture is a flip, not a rotation: leave it alone
     value = getattr(frame, "rotation", None)   # PyAV exposes it directly in recent releases
     if value is None:
-        try:   # older PyAV: read the display matrix side data (3x3, 16.16 fixed point)
-            raw = frame.side_data.get("DISPLAYMATRIX")
-            if raw is None:
-                return 0
-            matrix = np.frombuffer(bytes(raw), dtype="<i4")
-            value = -math.degrees(math.atan2(matrix[1] / 65536.0, matrix[0] / 65536.0))
-        except Exception:
+        if matrix is None:
             return 0
+        value = -math.degrees(math.atan2(matrix[1], matrix[0]))
     try:
         degrees = int(round(float(value))) % 360
     except (TypeError, ValueError, OverflowError):
@@ -331,7 +335,8 @@ class PyAVMediaProvider:
             raise ValueError(f"video {uri!r}: could not decode frame(s) {missing}")
         shapes = {x.shape for x in out if x is not None}
         if len(shapes) != 1:
-            raise ValueError(f"video {uri!r}: frame shape changed within a decode batch: {shapes}")
+            raise ValueError(f"video {uri!r}: frame shape changed within a decode batch "
+                             f"(the rotation tag may change mid-stream): {shapes}")
         return np.stack(out)  # type: ignore[arg-type]
 
 

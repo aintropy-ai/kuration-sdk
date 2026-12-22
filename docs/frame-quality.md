@@ -62,6 +62,9 @@ The defaults are starting points, not calibrated limits. `low_clip` must be belo
   `frame_dark_fraction` and the clipped fractions before treating a window as a stalled stream.
 - **Compression matters.** Heavily compressed or noisy footage reads as sharper than it looks,
   because noise adds edges. A frozen frame from a camera that adds noise may not read as frozen.
+- **Short windows cannot be "frozen".** `video_quality_report` flags `frozen` only for windows of at
+  least 4 frames, because two frames of a still shot say little. A mirrored (flipped) rotation tag is
+  left alone, and a tag that changes mid-stream makes the affected window an `errors` entry.
 - **Blockiness reads a grid, not a codec.** Content with its own 8-pixel pattern (pixel art, game tiles,
   UI recordings) or a smooth gradient can read above the limit with no compression damage.
   Check the number on your own footage before trusting `artifacts`.

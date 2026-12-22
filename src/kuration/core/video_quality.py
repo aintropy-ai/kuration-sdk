@@ -41,6 +41,7 @@ ISSUES = ("blur", "underexposed", "overexposed", "artifacts", "frozen")
 # every untouched clip. Small, very detailed footage (352x288 with fine texture) reads lower for
 # the same damage, so it may need a lower limit: check the distribution on your own data.
 HIGH_RESOLUTION_SHORT_SIDE = 1080     # short side from which a video is labelled "high"
+MIN_FROZEN_WINDOW = 4                 # frames a window needs before "frozen" can be flagged
 UNEVEN_INTERVAL_CV = 0.1              # spread of the time between frames above which it is "uneven"
 
 
@@ -143,7 +144,7 @@ def _inference(report: dict[str, Any], verdict: str) -> str:
     flagged = any(report["issue_fraction"][name] for name in ISSUES)
     advice = {"good": "Fine to use as is.",
               "usable": ("Usable after trimming or filtering the flagged stretches." if flagged
-                         else "Usable, but check the points above."),
+                         else "Nothing is flagged to trim."),
               "poor": "Not suitable as is: trim the flagged stretches or leave the file out."}[verdict]
     if _only_frozen(report):
         advice += " A still scene also reads as frozen, so check the footage."
@@ -237,7 +238,7 @@ def video_quality_report(source: str, *, provider=None, window: int = 10, max_wi
             "underexposed": row["frame_brightness_mean"] < underexposed_below,
             "overexposed": row["frame_clipped_high_fraction"] > overexposed_above,
             "artifacts": row["frame_blockiness_mean"] > artifacts_above,
-            "frozen": row["frame_frozen_fraction"] > frozen_above,
+            "frozen": size >= MIN_FROZEN_WINDOW and row["frame_frozen_fraction"] > frozen_above,
         }
         for name, hit in tests.items():
             if hit:

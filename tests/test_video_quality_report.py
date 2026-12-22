@@ -246,3 +246,16 @@ def test_frame_quality_rejects_non_uint8_frames():
 
 def test_integer_parameters_accept_numpy_integers():
     assert vq._positive("window", np.int64(5), integer=True) == 5
+
+
+def test_mirrored_display_matrix_is_not_a_rotation():
+    from types import SimpleNamespace
+
+    from kuration.core.media import _display_rotation
+
+    def frame(matrix):
+        raw = (np.array(matrix, dtype="<i4") * 65536).astype("<i4").tobytes()
+        return SimpleNamespace(side_data={"DISPLAYMATRIX": raw}, rotation=180)
+
+    assert _display_rotation(frame([-1, 0, 0, 0, 1, 0, 0, 0, 1])) == 0     # mirrored
+    assert _display_rotation(frame([0, 1, 0, -1, 0, 0, 0, 0, 1])) == 180   # plain rotation
