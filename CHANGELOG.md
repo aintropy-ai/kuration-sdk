@@ -6,6 +6,9 @@ change documented APIs with the notice and deprecation process in `docs/compatib
 ## Unreleased
 
 - Advanced the development version to `0.3.1.dev0` after the 0.3.0 release (no behavior change).
+- Moved the repository from the `kuration-ai` GitHub organization to `aintropy-ai`. Repository, documentation
+  (`https://aintropy-ai.github.io/kuration-sdk/`) and issue links now use the new organization; the PyPI name
+  `kuration-sdk` and the `kuration` import name are unchanged. PyPI project links update with the next release.
 
 ## 0.3.0
 
