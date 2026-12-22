@@ -264,3 +264,12 @@ def test_noise_is_reported_per_window():
     noisy = np.clip(100 + grey, 0, 255).repeat(3, axis=3).astype(np.uint8)
     assert measure(noisy)["frame_noise_mean"] == pytest.approx(8, rel=0.2)
     assert measure(flat(100, 3))["frame_noise_mean"] == 0.0
+
+
+def test_flicker_reads_jitter_but_not_a_fade_or_slow_drift():
+    from kuration.core.frame_quality import _flicker
+
+    assert _flicker([100, 110, 100, 110, 100, 110]) > 5
+    assert _flicker(list(np.linspace(50, 150, 10))) == pytest.approx(0, abs=1e-9)
+    assert _flicker([100 + 20 * np.sin(i / 8) for i in range(10)]) < 1       # slow motion
+    assert _flicker([100, 120]) == 0.0

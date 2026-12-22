@@ -10,6 +10,9 @@ change documented APIs with the notice and deprecation process in `docs/compatib
   measures, time intervals flagged for `blur`, `underexposed`, `overexposed`, `artifacts` and
   `frozen`, and a short `summary` (resolution and frame-rate labels, share of clean windows, and a final `verdict` with a one-sentence `inference`). Each measure carries a comment on why it is useful, and the default limits were set from damage tests on six public clips. It decodes a bounded number of windows for the pixel measures, but reads every frame once to get timestamps, so a very long file still takes time. The limits are
   uncalibrated starting points. See `docs/frame-quality.md`.
+- New `image_quality_report(folder)`: the same kind of report for a folder of images. It lists
+  the files flagged for `blur`, `underexposed`, `overexposed` and `artifacts`, groups near-duplicate
+  pictures, and ends with the same `verdict` and one-sentence `inference` as the video report.
 - `aintropy/frame-quality` has two new outputs: `frame_blockiness_mean`, for block-grid compression
   artifacts (about 1.0 means none), and `frame_noise_mean`, an estimate of sensor noise in grey
   levels. `video_quality_report` also compares the frame count in the header with the frames that
@@ -17,7 +20,7 @@ change documented APIs with the notice and deprecation process in `docs/compatib
   `frozen` as at most `usable`. A mirrored rotation tag is left alone, and frame-quality now needs
   uint8 frames.
   Two more outputs, `frame_cut_max` (largest change between neighbouring frames, for splices and
-  restarts) and `frame_flicker_std` (brightness pulsing around its trend), give the report two more
+  restarts) and `frame_flicker_std` (frame-to-frame brightness jitter), give the report two more
   flags, `cut` and `flicker`. A file that is nearly the same in every window is marked `static`
   in `summary` instead of `frozen`.
 - New `aintropy/frame-quality` operator (`.frame_quality()`): generic image-quality measures for

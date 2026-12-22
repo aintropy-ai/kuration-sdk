@@ -90,6 +90,7 @@ from .output import (
 )
 from .schema import FieldSpec, MediaSpec, SchemaSpec
 from .media import FrameRef, MediaProvider, PyAVMediaProvider, VideoMetadata
+from .image_quality import image_quality_report
 from .video_quality import video_quality_report
 from .transforms import (BatchTransform, TransformContext, apply_transforms,
                          apply_transforms_to_windows, get_transform,
@@ -139,6 +140,7 @@ __all__ = [
     "CuratedDatasetAdapter", "ParquetDatasetAdapter", "HuggingFaceAdapter", "ZarrAdapter",
     "schema_from_output", "register_adapter", "get_adapter", "detect_adapter",
     "FrameRef", "VideoMetadata", "MediaProvider", "PyAVMediaProvider", "video_quality_report",
+    "image_quality_report",
     "VideoAdapter", "JoinedMediaAdapter",
     "BatchTransform", "TransformContext", "register_batch_transform", "register_transform",
     "get_transform",

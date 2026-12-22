@@ -38,7 +38,7 @@ Every measure is one number per window. Brightness and contrast use a 0 to 255 s
 | `frame_frozen_fraction` | Share of consecutive frame pairs that differ by at most `frozen_threshold` | High: frozen, stalled or duplicated frames |
 | `frame_noise_mean` | Estimated sensor-noise standard deviation in grey levels (Immerkaer's fast estimate) | High: noisy footage (dark, high gain, heavy compression) |
 | `frame_cut_max` | Largest mean absolute luma change between neighbouring frames in the window | High: a cut, splice, restart or corrupt frame |
-| `frame_flicker_std` | Spread of per-frame brightness around its straight-line trend | High: flicker or unstable exposure |
+| `frame_flicker_std` | Frame-to-frame jitter of the mean brightness (second difference; a fade reads zero) | High: flicker or unstable exposure |
 | `frame_blockiness_mean` | Mean luma step across 8-pixel block borders divided by the mean step inside blocks (capped at 20) | About 1.0: no block grid. High: compression artifacts, or upscaled low-resolution video |
 
 A one-frame window has no consecutive pairs, so its `frame_frozen_fraction` is `0.0`.
@@ -105,3 +105,23 @@ for your own footage first. Intervals only cover the sampled windows.
 
 `kur-describe transform aintropy/frame-quality` prints the parameter contract, and
 `kur-list operators` includes it.
+
+## A report for a folder of images
+
+`image_quality_report(folder)` gives the same kind of answer for images that `video_quality_report`
+gives for a video. It measures each image with the same frame-quality measures and returns the
+files flagged for `blur`, `underexposed`, `overexposed` and `artifacts`, groups of near-duplicate
+pictures (a 64-bit difference hash; copies within 2 bits count as the same picture, and the first
+file of each group is kept), and a `summary` with `clean_fraction`, a `verdict` and a one-sentence
+`inference`, for example "Usable: blur in 15% of images; duplicate in 18% of images. Usable after
+removing the flagged files. Measured 61 of 61 images."
+
+- It reads JPEG, PNG, BMP, WebP and PPM through PyAV (the `[video]` extra) and does not apply EXIF
+  orientation. Files that cannot be read are listed under `unreadable` and skipped.
+- At most `max_images` (500) images, evenly spread through the sorted file list, are measured.
+- Frozen, cut and flicker need neighbouring frames, so they are not reported for separate images.
+- Frames taken from a nearly static scene look alike, so they are grouped as duplicates. That is
+  the intended answer for training data, but check it if your pictures come from video.
+- Sharpness depends on resolution, so keep to one image size. Dark images also read as blurry,
+  because darkening lowers edge contrast.
+

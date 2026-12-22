@@ -57,11 +57,11 @@ camera model, so it applies to any footage a pipeline can read:
     marks a cut, a splice, a restart or a corrupt frame. For a robot demonstration a cut means
     the episode is not one continuous take. Normal motion stays small; a fast pan can read high.
 ``frame_flicker_std``
-    Standard deviation of the window's per-frame mean brightness after removing a straight-line
-    trend, in grey levels. A one- or two-frame window reports ``0.0``.
+    Frame-to-frame jitter of the window's mean brightness, in grey levels, from its second
+    difference (zero for a steady level or a fade). A one- or two-frame window reports ``0.0``.
     Why: mains-powered lights, auto-exposure hunting and unstable gain make brightness pulse
     from frame to frame. Models see the pulse as motion, and it breaks frame-difference and
-    optical-flow features. A steady fade is a trend, not flicker, so it is removed first.
+    optical-flow features. A steady fade is a trend, not flicker, so it reads zero.
 
 Sharpness depends on resolution, so compare it between footage of the same size. The defaults
 are starting points, not calibrated limits; look at the distribution on your own data first.
@@ -155,13 +155,18 @@ def _noise_sigma(luma: np.ndarray) -> float:
 
 
 def _flicker(brightness: list[float]) -> float:
-    """Spread of per-frame brightness around its straight-line trend."""
+    """Frame-to-frame brightness jitter, in grey levels.
+
+    Uses the second difference of the per-frame mean brightness, which is zero for a steady
+    level, a fade or any straight-line change, and small for the slow changes real motion
+    causes, but large when brightness alternates. Scaled so that independent jitter of
+    standard deviation s reads s.
+    """
     if len(brightness) < 3:
         return 0.0
-    x = np.arange(len(brightness), dtype=np.float64)
     y = np.asarray(brightness, dtype=np.float64)
-    trend = np.polyval(np.polyfit(x, y, 1), x)
-    return float((y - trend).std())
+    d = y[1:-1] - (y[:-2] + y[2:]) / 2.0
+    return float(np.sqrt((d ** 2).mean() / 1.5))
 
 
 def _laplacian_variance(luma: np.ndarray) -> float:

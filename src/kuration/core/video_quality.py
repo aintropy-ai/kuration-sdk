@@ -36,10 +36,10 @@ from .media import PyAVMediaProvider
 # sight, and each maps to one frame-quality measure, so the report can say *where* in the file
 # the problem is (a clip that is dark only in its last 20 seconds can be trimmed, not dropped).
 ISSUES = ("blur", "underexposed", "overexposed", "artifacts", "frozen", "cut", "flicker")
-# Cut and flicker limits (60 and 3.0 grey levels) come from the same tests: untouched clips
-# read a cut of at most 43 and flicker of at most 0.9 (one clip with real exposure changes read
-# 4.4), splicing two clips reads 70 to 104, and alternating the gain by 10% reads flicker of 3.3
-# to 6.9.
+# Cut and flicker limits (60 and 2.5 grey levels) come from the same tests: untouched clips
+# read a cut of at most 43 and flicker of at most 0.22 (one clip with real motion and exposure
+# changes read 2.1), splicing two clips reads 70 to 104, and alternating the gain by 5% reads
+# flicker of 2.5 to 5.8 (10%: 5.5 to 11.4).
 # Default limits, and where they come from. Checked on six public clips (animation, game footage
 # and four standard camera test sequences) with damage added on purpose: untouched footage read
 # 0.93 to 1.08 for blockiness, and x264 at CRF 38 or worse read 1.05 to 2.4. 1.25 sits clear of
@@ -169,7 +169,7 @@ def video_quality_report(source: str, *, provider=None, window: int = 10, max_wi
                          min_short_side: int = 480, blur_below: float = 20.0,
                          underexposed_below: float = 40.0, overexposed_above: float = 0.2,
                          artifacts_above: float = 1.25, frozen_above: float = 0.9,
-                         cut_above: float = 60.0, flicker_above: float = 3.0,
+                         cut_above: float = 60.0, flicker_above: float = 2.5,
                          gap_factor: float = 1.5) -> dict:
     """Return a JSON-serializable quality report for one video.
 
@@ -259,7 +259,7 @@ def video_quality_report(source: str, *, provider=None, window: int = 10, max_wi
             "overexposed": row["frame_clipped_high_fraction"] > overexposed_above,
             "artifacts": row["frame_blockiness_mean"] > artifacts_above,
             "frozen": size >= MIN_FROZEN_WINDOW and row["frame_frozen_fraction"] > frozen_above,
-            # A cut is a jump no motion explains; flicker needs 3 frames to have a trend.
+            # A cut is a jump no motion explains; flicker needs 3 frames for a second difference.
             "cut": row["frame_cut_max"] > cut_above,
             "flicker": size >= 3 and row["frame_flicker_std"] > flicker_above,
         })
