@@ -231,7 +231,7 @@ def test_verdict_and_inference():
 
 def test_only_frozen_is_never_poor_and_says_why():
     report = {"issue_fraction": {"blur": 0, "underexposed": 0, "overexposed": 0, "artifacts": 0,
-                                 "frozen": 1.0},
+                                 "frozen": 1.0, "cut": 0, "flicker": 0},
               "summary": {"clean_fraction": 0.0, "frame_rate": "ok", "resolution": "standard"}}
     assert vq._verdict(report) == "usable"
     report["issue_fraction"]["blur"] = 0.5
@@ -272,3 +272,37 @@ def test_frame_count_mismatch_is_reported():
     assert "header says 100 frames but 40 decode" in report["summary"]["inference"]
     ok = video_quality_report("x.mp4", provider=Footage(sharp_frames(40)), window=5)
     assert ok["frame_count"]["matches"]
+
+
+def flat_frames(values):
+    return [np.full((H, W, 3), v, np.uint8) for v in values]
+
+
+def test_a_splice_is_flagged_as_a_cut_only_where_it_happens():
+    # The cut falls inside the second window (frames 10 to 19); a cut exactly between two
+    # sampled windows is not seen, because only frames inside a window are compared.
+    frames = [textured(0)] * 15 + [np.full((H, W, 3), 200, np.uint8)] * 25
+    report = video_quality_report("clip", provider=Footage(frames), window=10)
+    assert [round(s["start"], 1) for s in report["issue_segments"]["cut"]] == [1.0]
+    assert report["issue_fraction"]["cut"] == pytest.approx(0.25)
+
+
+def test_alternating_brightness_is_flicker_and_a_steady_fade_is_not():
+    base = sharp_frames(1)[0].astype(np.float32)
+    flicker = [np.clip(base * (1.3 if i % 2 else 1.0), 0, 255).astype(np.uint8) for i in range(40)]
+    fade = [np.clip(base * (0.5 + i / 40), 0, 255).astype(np.uint8) for i in range(40)]
+    assert video_quality_report("a", provider=Footage(flicker), window=10)[
+        "issue_fraction"]["flicker"] == 1.0
+    assert video_quality_report("b", provider=Footage(fade), window=10)[
+        "issue_fraction"]["flicker"] == 0.0
+
+
+def test_a_file_that_is_still_everywhere_is_static_not_frozen():
+    still = [textured(0)] * 60
+    report = video_quality_report("still", provider=Footage(still), window=10)
+    assert report["summary"]["static"] is True
+    assert report["issue_fraction"]["frozen"] == 0.0
+    assert "hardly changes" in report["summary"]["inference"]
+    stalled = sharp_frames(20) + [textured(0)] * 20 + sharp_frames(20)
+    part = video_quality_report("stalled", provider=Footage(stalled), window=10)
+    assert part["summary"]["static"] is False and part["issue_fraction"]["frozen"] > 0

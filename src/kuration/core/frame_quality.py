@@ -50,6 +50,19 @@ camera model, so it applies to any footage a pipeline can read:
     edges and reads as sharper. Bright, clean footage reads near 1 to 2; strongly textured
     footage reads a little too high, since texture leaks into the estimate.
 
+``frame_cut_max``
+    Largest mean absolute luma change between two neighbouring frames of the window, in grey
+    levels (0 to 255). A one-frame window reports ``0.0``.
+    Why: in one continuous recording nothing changes this much between frames, so a large value
+    marks a cut, a splice, a restart or a corrupt frame. For a robot demonstration a cut means
+    the episode is not one continuous take. Normal motion stays small; a fast pan can read high.
+``frame_flicker_std``
+    Standard deviation of the window's per-frame mean brightness after removing a straight-line
+    trend, in grey levels. A one- or two-frame window reports ``0.0``.
+    Why: mains-powered lights, auto-exposure hunting and unstable gain make brightness pulse
+    from frame to frame. Models see the pulse as motion, and it breaks frame-difference and
+    optical-flow features. A steady fade is a trend, not flicker, so it is removed first.
+
 Sharpness depends on resolution, so compare it between footage of the same size. The defaults
 are starting points, not calibrated limits; look at the distribution on your own data first.
 """
@@ -72,6 +85,8 @@ OUTPUT_KEYS = (
     "frame_frozen_fraction",
     "frame_blockiness_mean",
     "frame_noise_mean",
+    "frame_cut_max",
+    "frame_flicker_std",
 )
 
 PARAMETERS: dict[str, Any] = {
@@ -139,6 +154,16 @@ def _noise_sigma(luma: np.ndarray) -> float:
     return float(np.sqrt(np.pi / 2.0) * np.abs(n).mean() / 6.0)
 
 
+def _flicker(brightness: list[float]) -> float:
+    """Spread of per-frame brightness around its straight-line trend."""
+    if len(brightness) < 3:
+        return 0.0
+    x = np.arange(len(brightness), dtype=np.float64)
+    y = np.asarray(brightness, dtype=np.float64)
+    trend = np.polyval(np.polyfit(x, y, 1), x)
+    return float((y - trend).std())
+
+
 def _laplacian_variance(luma: np.ndarray) -> float:
     if luma.shape[0] < 3 or luma.shape[1] < 3:
         return 0.0
@@ -164,6 +189,7 @@ class FrameQuality:
 
     def _window(self, frames: np.ndarray, weights: np.ndarray) -> list[float]:
         sharpness, brightness, contrast, blocky, noise = [], [], [], [], []
+        cut = 0.0
         high = low = 0.0
         dark = frozen = pairs = 0
         previous = None
@@ -184,7 +210,9 @@ class FrameQuality:
             if previous is not None:
                 pairs += 1
                 # Mean absolute change between neighbours: near zero means a repeated frame.
-                frozen += float(np.abs(luma - previous).mean()) <= self.frozen_threshold
+                change = float(np.abs(luma - previous).mean())
+                frozen += change <= self.frozen_threshold
+                cut = max(cut, change)
             previous = luma
         count = len(sharpness)
         if count == 0:
@@ -192,7 +220,7 @@ class FrameQuality:
         return [float(np.mean(sharpness)), float(np.min(sharpness)), float(np.mean(brightness)),
                 float(np.mean(contrast)), dark / count, high / count, low / count,
                 frozen / pairs if pairs else 0.0, float(np.mean(blocky)),
-                float(np.mean(noise))]
+                float(np.mean(noise)), cut, _flicker(brightness)]
 
     def transform_batch(self, batch, ctx):
         typed = hasattr(ctx, "input_token")

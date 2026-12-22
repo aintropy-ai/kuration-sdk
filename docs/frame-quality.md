@@ -37,6 +37,8 @@ Every measure is one number per window. Brightness and contrast use a 0 to 255 s
 | `frame_clipped_low_fraction` | Share of pixels at or below `low_clip` | High: crushed shadows |
 | `frame_frozen_fraction` | Share of consecutive frame pairs that differ by at most `frozen_threshold` | High: frozen, stalled or duplicated frames |
 | `frame_noise_mean` | Estimated sensor-noise standard deviation in grey levels (Immerkaer's fast estimate) | High: noisy footage (dark, high gain, heavy compression) |
+| `frame_cut_max` | Largest mean absolute luma change between neighbouring frames in the window | High: a cut, splice, restart or corrupt frame |
+| `frame_flicker_std` | Spread of per-frame brightness around its straight-line trend | High: flicker or unstable exposure |
 | `frame_blockiness_mean` | Mean luma step across 8-pixel block borders divided by the mean step inside blocks (capped at 20) | About 1.0: no block grid. High: compression artifacts, or upscaled low-resolution video |
 
 A one-frame window has no consecutive pairs, so its `frame_frozen_fraction` is `0.0`.

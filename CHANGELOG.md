@@ -16,6 +16,10 @@ change documented APIs with the notice and deprecation process in `docs/compatib
   decode, never flags `frozen` on windows under 4 frames, and treats a file whose only issue is
   `frozen` as at most `usable`. A mirrored rotation tag is left alone, and frame-quality now needs
   uint8 frames.
+  Two more outputs, `frame_cut_max` (largest change between neighbouring frames, for splices and
+  restarts) and `frame_flicker_std` (brightness pulsing around its trend), give the report two more
+  flags, `cut` and `flicker`. A file that is nearly the same in every window is marked `static`
+  in `summary` instead of `frozen`.
 - New `aintropy/frame-quality` operator (`.frame_quality()`): generic image-quality measures for
   every window of video frames, using only NumPy: sharpness, brightness, contrast, blown-out and
   crushed pixels, black frames and frozen frames. It adds numbers for `.filter(...)`, `.bin(...)`

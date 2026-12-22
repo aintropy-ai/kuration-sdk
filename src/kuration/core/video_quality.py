@@ -6,7 +6,8 @@
 2. How good is the picture overall? The ``aintropy/frame-quality`` measures, averaged over
    windows of frames spread across the file.
 3. Where is it poor? Time intervals flagged for ``blur``, ``underexposed``, ``overexposed``,
-   ``artifacts`` (block-grid compression) and ``frozen``, in seconds from the start.
+   ``artifacts`` (block-grid compression), ``frozen``, ``cut`` (a jump between frames that
+   motion does not explain, such as a splice) and ``flicker``, in seconds from the start.
 
 ``summary`` condenses this: ``resolution`` (``low`` below ``min_short_side``, ``high`` from 1080
 up, else ``standard``), ``frame_rate`` (``gaps``, ``uneven``, ``ok`` or ``unknown``),
@@ -34,7 +35,11 @@ from .media import PyAVMediaProvider
 # Why these five issues: each is a way a recording is poor that a human reviewer would reject on
 # sight, and each maps to one frame-quality measure, so the report can say *where* in the file
 # the problem is (a clip that is dark only in its last 20 seconds can be trimmed, not dropped).
-ISSUES = ("blur", "underexposed", "overexposed", "artifacts", "frozen")
+ISSUES = ("blur", "underexposed", "overexposed", "artifacts", "frozen", "cut", "flicker")
+# Cut and flicker limits (60 and 3.0 grey levels) come from the same tests: untouched clips
+# read a cut of at most 43 and flicker of at most 0.9 (one clip with real exposure changes read
+# 4.4), splicing two clips reads 70 to 104, and alternating the gain by 10% reads flicker of 3.3
+# to 6.9.
 # Default limits, and where they come from. Checked on six public clips (animation, game footage
 # and four standard camera test sequences) with damage added on purpose: untouched footage read
 # 0.93 to 1.08 for blockiness, and x264 at CRF 38 or worse read 1.05 to 2.4. 1.25 sits clear of
@@ -42,6 +47,8 @@ ISSUES = ("blur", "underexposed", "overexposed", "artifacts", "frozen")
 # the same damage, so it may need a lower limit: check the distribution on your own data.
 HIGH_RESOLUTION_SHORT_SIDE = 1080     # short side from which a video is labelled "high"
 MIN_FROZEN_WINDOW = 4                 # frames a window needs before "frozen" can be flagged
+MIN_STATIC_WINDOWS = 3                # windows needed before a file can be called static
+STATIC_SHARE = 0.8                    # share of frozen windows from which a file is "static"
 UNEVEN_INTERVAL_CV = 0.1              # spread of the time between frames above which it is "uneven"
 
 
@@ -144,6 +151,8 @@ def _inference(report: dict[str, Any], verdict: str) -> str:
     if report["summary"]["resolution"] == "low":
         res = report["resolution"]
         parts.append(f"short side {res['short_side']} px is below {res['min_short_side']}")
+    if report["summary"]["static"]:
+        parts.append("the picture hardly changes (a still scene or a stuck stream)")
     flagged = any(report["issue_fraction"][name] for name in ISSUES)
     advice = {"good": "Fine to use as is.",
               "usable": ("Usable after trimming or filtering the flagged stretches." if flagged
@@ -160,6 +169,7 @@ def video_quality_report(source: str, *, provider=None, window: int = 10, max_wi
                          min_short_side: int = 480, blur_below: float = 20.0,
                          underexposed_below: float = 40.0, overexposed_above: float = 0.2,
                          artifacts_above: float = 1.25, frozen_above: float = 0.9,
+                         cut_above: float = 60.0, flicker_above: float = 3.0,
                          gap_factor: float = 1.5) -> dict:
     """Return a JSON-serializable quality report for one video.
 
@@ -168,7 +178,10 @@ def video_quality_report(source: str, *, provider=None, window: int = 10, max_wi
     below ``blur_below``, ``underexposed`` when its mean brightness is below
     ``underexposed_below`` (0 to 255), ``overexposed`` when more than ``overexposed_above`` of
     its pixels are blown out, ``artifacts`` when its blockiness is above ``artifacts_above``, and
-    ``frozen`` when more than ``frozen_above`` of its frame pairs show no change. Neighbouring
+    ``frozen`` when more than ``frozen_above`` of its frame pairs show no change (unless almost every
+    window is frozen, which marks the file ``static`` in ``summary`` instead), ``cut`` when two
+    neighbouring frames differ by more than ``cut_above`` grey levels on average, ``flicker``
+    when the per-frame brightness spread exceeds ``flicker_above`` grey levels. Neighbouring
     flagged windows are merged into one interval. A timestamp step longer than ``gap_factor``
     times the median step counts as a gap (a dropped or late frame). Windows that cannot be
     decoded are listed under ``errors`` and skipped.
@@ -179,7 +192,8 @@ def video_quality_report(source: str, *, provider=None, window: int = 10, max_wi
     gap_factor = float(_positive("gap_factor", gap_factor))
     limits = {"blur_below": blur_below, "underexposed_below": underexposed_below,
               "overexposed_above": overexposed_above, "artifacts_above": artifacts_above,
-              "frozen_above": frozen_above}
+              "frozen_above": frozen_above, "cut_above": cut_above,
+              "flicker_above": flicker_above}
     for name, value in limits.items():
         _positive(name, value)
 
@@ -237,17 +251,29 @@ def video_quality_report(source: str, *, provider=None, window: int = 10, max_wi
         end = float(chosen[-1].timestamp) + typical
         spans.append((float(chosen[0].timestamp), end))
 
-    flagged: dict[str, list[tuple[float, float]]] = {name: [] for name in ISSUES}
-    counts = dict.fromkeys(ISSUES, 0)
-    clean = 0
-    for row, span in zip(rows, spans, strict=True):
-        tests = {
+    all_tests: list[dict[str, bool]] = []
+    for row in rows:
+        all_tests.append({
             "blur": row["frame_sharpness_mean"] < blur_below,
             "underexposed": row["frame_brightness_mean"] < underexposed_below,
             "overexposed": row["frame_clipped_high_fraction"] > overexposed_above,
             "artifacts": row["frame_blockiness_mean"] > artifacts_above,
             "frozen": size >= MIN_FROZEN_WINDOW and row["frame_frozen_fraction"] > frozen_above,
-        }
+            # A cut is a jump no motion explains; flicker needs 3 frames to have a trend.
+            "cut": row["frame_cut_max"] > cut_above,
+            "flicker": size >= 3 and row["frame_flicker_std"] > flicker_above,
+        })
+    # Why separate "static" from "frozen": a stalled stream freezes part of a recording, while a
+    # still scene, a slideshow or a screen recording is nearly the same everywhere. When almost
+    # every window reads frozen, the file is called static and frozen is not counted as a fault.
+    frozen_share = sum(t["frozen"] for t in all_tests) / len(all_tests) if all_tests else 0.0
+    static = len(all_tests) >= MIN_STATIC_WINDOWS and frozen_share >= STATIC_SHARE
+    flagged: dict[str, list[tuple[float, float]]] = {name: [] for name in ISSUES}
+    counts = dict.fromkeys(ISSUES, 0)
+    clean = 0
+    for tests, span in zip(all_tests, spans, strict=True):
+        if static:
+            tests["frozen"] = False
         for name, hit in tests.items():
             if hit:
                 flagged[name].append(span)
@@ -273,6 +299,7 @@ def video_quality_report(source: str, *, provider=None, window: int = 10, max_wi
                        else "uneven" if rate["repeated_timestamps"]
                        or (rate["interval_cv"] or 0) > UNEVEN_INTERVAL_CV else "ok"),
         "clean_fraction": clean / measured if measured else None,
+        "static": static,
     }
     report["summary"]["verdict"] = _verdict(report)
     report["summary"]["inference"] = _inference(report, report["summary"]["verdict"])
