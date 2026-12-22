@@ -5,6 +5,39 @@ change documented APIs with the notice and deprecation process in `docs/compatib
 
 ## Unreleased
 
+- New `video_quality_report(path)`: a quality report for one video file. It gives the size, the
+  nominal and measured frame rate, gaps and repeated timestamps, the averaged frame-quality
+  measures, time intervals flagged for `blur`, `underexposed`, `overexposed`, `artifacts` and
+  `frozen`, and a short `summary` (resolution and frame-rate labels, share of clean windows, and a final `verdict` with a one-sentence `inference`). Each measure carries a comment on why it is useful, and the default limits were set from damage tests on six public clips. It decodes a bounded number of windows for the pixel measures, but reads every frame once to get timestamps, so a very long file still takes time. The limits are
+  uncalibrated starting points. See `docs/frame-quality.md`.
+- New `image_quality_report(folder)`: the same kind of report for a folder of images. It lists
+  the files flagged for `blur`, `underexposed`, `overexposed` and `artifacts`, groups near-duplicate
+  pictures, and ends with the same `verdict` and one-sentence `inference` as the video report.
+- `aintropy/frame-quality` has two new outputs: `frame_blockiness_mean`, for block-grid compression
+  artifacts (about 1.0 means none), and `frame_noise_mean`, an estimate of sensor noise in grey
+  levels. `video_quality_report` also compares the frame count in the header with the frames that
+  decode, never flags `frozen` on windows under 4 frames, and treats a file whose only issue is
+  `frozen` as at most `usable`. A mirrored rotation tag is left alone, and frame-quality now needs
+  uint8 frames.
+  Two more outputs, `frame_cut_max` (largest change between neighbouring frames, for splices and
+  restarts) and `frame_flicker_std` (frame-to-frame brightness jitter), give the report two more
+  flags, `cut` and `flicker`. A file that is nearly the same in every window is marked `static`
+  in `summary` instead of `frozen`.
+- New `aintropy/frame-quality` operator (`.frame_quality()`): generic image-quality measures for
+  every window of video frames, using only NumPy: sharpness, brightness, contrast, blown-out and
+  crushed pixels, black frames and frozen frames. It adds numbers for `.filter(...)`, `.bin(...)`
+  and selection to use; it does not drop anything by itself. See `docs/frame-quality.md`.
+- Fixed `PyAVMediaProvider.decode_batch` failing with "could not decode frame(s)" on some files.
+  A backward seek can land on a keyframe after the first wanted frame, so the wanted frames were
+  never reached. The provider now notices this and seeks again from further back. On the Open P2P
+  toy recording this affected frames 1245 to 1335. Files that seek correctly are unchanged and
+  still seek once.
+- Videos stored in a different orientation (for example portrait clips stored as landscape with a
+  rotation tag) are now returned upright. `PyAVMediaProvider` reads the rotation tag a file carries
+  and rotates frames to match (before, such clips came back sideways). `VideoMetadata` has a new `rotation` field and `probe` reports the upright width and
+  height. Files without a tag are unchanged. Mixing portrait and landscape clips in one `VideoAdapter`
+  now fails with a frame-shape error instead of silently mixing sideways and upright frames. Pass
+  `PyAVMediaProvider(apply_rotation=False)` to keep the stored orientation.
 - Advanced the development version to `0.3.1.dev0` after the 0.3.0 release (no behavior change).
 - Moved the repository from the `kuration-ai` GitHub organization to `aintropy-ai`. Repository, documentation
   (`https://aintropy-ai.github.io/kuration-sdk/`) and issue links now use the new organization; the PyPI name
