@@ -21,8 +21,10 @@ trimesh==4.0.0
 rtree==1.0.1
 datasets==5.0.1
 zarr==2.17.0
-# Zarr 2.17 imports codec symbols removed from the newer NumCodecs 0.16 line.
-numcodecs==0.12.1
+# Zarr 2.17 imports codec symbols removed from the newer NumCodecs 0.16 line, so the minimum stays in the
+# 0.15 line. 0.15.2 is the first release with the fix for GHSA-jqc8-qjfv-5m6r (RCE through the default
+# Pickle codec); earlier releases fail the vulnerability audit.
+numcodecs==0.15.2
 av==12.0.0
 ray==2.57.0
 matplotlib==3.8.0
