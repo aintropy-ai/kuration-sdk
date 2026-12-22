@@ -15,12 +15,14 @@ up, else ``standard``), ``frame_rate`` (``gaps``, ``uneven``, ``ok`` or ``unknow
 
 It reads frames through a :class:`MediaProvider` (PyAV by default), so it needs the ``[video]``
 extra. At most ``max_windows`` windows of ``window`` frames are decoded, so a long file costs a
-bounded amount; ``sampled`` in the result says how much of the file that covered. The limits
+bounded amount of pixel work; ``sampled`` in the result says how much of the file that
+covered. Timestamps come from one pass over every frame, so a very long file still takes time. The limits
 are uncalibrated starting points, and the sharpness limit depends on resolution: look at the
 numbers for your own footage before relying on the flags.
 """
 from __future__ import annotations
 
+import numbers
 from types import SimpleNamespace
 from typing import Any
 
@@ -43,7 +45,8 @@ UNEVEN_INTERVAL_CV = 0.1              # spread of the time between frames above 
 
 
 def _positive(name: str, value: Any, *, integer: bool = False) -> float:
-    ok = isinstance(value, int) if integer else isinstance(value, (int, float))
+    ok = (isinstance(value, numbers.Integral) if integer
+          else isinstance(value, numbers.Real))
     if isinstance(value, bool) or not ok or not np.isfinite(value) or value <= 0:
         kind = "a positive integer" if integer else "a positive number"
         raise ValueError(f"video_quality_report {name} must be {kind}, got {value!r}")
@@ -95,12 +98,23 @@ def _merge(intervals: list[tuple[float, float]], tolerance: float) -> list[dict]
     return [{"start": float(a), "end": float(b)} for a, b in merged]
 
 
-def _verdict(summary: dict[str, Any]) -> str:
-    """good: nearly every window clean; poor: half or more flagged; usable: in between."""
+def _only_frozen(report: dict[str, Any]) -> bool:
+    """True when the only flagged issue is ``frozen``, which a still scene also causes."""
+    share = report["issue_fraction"]
+    return share["frozen"] > 0 and all(share[n] == 0 for n in ISSUES if n != "frozen")
+
+
+def _verdict(report: dict[str, Any]) -> str:
+    """good: nearly every window clean; poor: half or more flagged; usable: in between.
+
+    A file whose only issue is ``frozen`` is never ``poor``: a still scene, a slideshow or a
+    screen recording looks the same as a stuck stream, so the report cannot tell them apart.
+    """
+    summary = report["summary"]
     clean = summary["clean_fraction"]
     if clean is None:
         return "unknown"
-    if clean < 0.5:
+    if clean < 0.5 and not _only_frozen(report):
         return "poor"
     if clean >= 0.9 and summary["frame_rate"] == "ok" and summary["resolution"] != "low":
         return "good"
@@ -126,9 +140,13 @@ def _inference(report: dict[str, Any], verdict: str) -> str:
     if report["summary"]["resolution"] == "low":
         res = report["resolution"]
         parts.append(f"short side {res['short_side']} px is below {res['min_short_side']}")
+    flagged = any(report["issue_fraction"][name] for name in ISSUES)
     advice = {"good": "Fine to use as is.",
-              "usable": "Usable after trimming or filtering the flagged stretches.",
+              "usable": ("Usable after trimming or filtering the flagged stretches." if flagged
+                         else "Usable, but check the points above."),
               "poor": "Not suitable as is: trim the flagged stretches or leave the file out."}[verdict]
+    if _only_frozen(report):
+        advice += " A still scene also reads as frozen, so check the footage."
     seen = f"Looked at {report['sampled']['coverage']:.0%} of the file."
     found = "; ".join(parts) if parts else "no problems found"
     return f"{verdict.capitalize()}: {found}. {advice} {seen}"
@@ -247,7 +265,7 @@ def video_quality_report(source: str, *, provider=None, window: int = 10, max_wi
                        or (rate["interval_cv"] or 0) > UNEVEN_INTERVAL_CV else "ok"),
         "clean_fraction": clean / measured if measured else None,
     }
-    report["summary"]["verdict"] = _verdict(report["summary"])
+    report["summary"]["verdict"] = _verdict(report)
     report["summary"]["inference"] = _inference(report, report["summary"]["verdict"])
     report["errors"] = errors
     report["settings"] = {"window": window, "max_windows": max_windows,

@@ -62,6 +62,10 @@ The defaults are starting points, not calibrated limits. `low_clip` must be belo
   `frame_dark_fraction` and the clipped fractions before treating a window as a stalled stream.
 - **Compression matters.** Heavily compressed or noisy footage reads as sharper than it looks,
   because noise adds edges. A frozen frame from a camera that adds noise may not read as frozen.
+- **Blockiness reads a grid, not a codec.** Content with its own 8-pixel pattern (pixel art, game tiles,
+  UI recordings) or a smooth gradient can read above the limit with no compression damage.
+  Check the number on your own footage before trusting `artifacts`.
+- **Input is uint8.** Frames must be 8-bit on a 0 to 255 scale; other types raise an error.
 - **Cost.** About 3 ms per 856x480 frame on a laptop CPU. The measures are computed one frame
   at a time, so the extra memory they use does not grow with the window length.
 - **Colour space.** The luma weights follow the media column's declared colour space (`RGB` or

@@ -7,6 +7,7 @@ import numpy as np
 import pytest
 
 from kuration import FrameRef, VideoMetadata, video_quality_report
+from kuration.core import video_quality as vq
 
 H, W = 48, 64
 FPS = 10.0
@@ -226,3 +227,22 @@ def test_verdict_and_inference():
     assert "Not suitable as is" in poor["summary"]["inference"]
     low = video_quality_report("clip", provider=Footage(sharp_frames(40)))
     assert low["summary"]["verdict"] == "usable" and "below 480" in low["summary"]["inference"]
+
+
+def test_only_frozen_is_never_poor_and_says_why():
+    report = {"issue_fraction": {"blur": 0, "underexposed": 0, "overexposed": 0, "artifacts": 0,
+                                 "frozen": 1.0},
+              "summary": {"clean_fraction": 0.0, "frame_rate": "ok", "resolution": "standard"}}
+    assert vq._verdict(report) == "usable"
+    report["issue_fraction"]["blur"] = 0.5
+    assert vq._verdict(report) == "poor"
+
+
+def test_frame_quality_rejects_non_uint8_frames():
+    from kuration.core.frame_quality import _luma, _RGB_WEIGHTS
+    with pytest.raises(ValueError, match="uint8"):
+        _luma(np.zeros((8, 8, 3), dtype=np.float32), _RGB_WEIGHTS)
+
+
+def test_integer_parameters_accept_numpy_integers():
+    assert vq._positive("window", np.int64(5), integer=True) == 5

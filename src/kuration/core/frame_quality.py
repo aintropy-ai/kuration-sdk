@@ -91,6 +91,8 @@ def _luma(frame: np.ndarray, weights: np.ndarray) -> np.ndarray:
     """Float32 luma image of one HxWx3 frame on a 0 to 255 scale."""
     if frame.ndim != 3 or frame.shape[2] != 3:
         raise ValueError(f"frame-quality needs HxWx3 frames, got shape {frame.shape}")
+    if frame.dtype != np.uint8:      # the limits assume 0 to 255; other scales would mislead
+        raise ValueError(f"frame-quality needs uint8 frames on a 0 to 255 scale, got {frame.dtype}")
     return frame.astype(np.float32, copy=False) @ weights
 
 
