@@ -5,6 +5,10 @@ change documented APIs with the notice and deprecation process in `docs/compatib
 
 ## Unreleased
 
+- Video reading is faster with the same results: `PyAVMediaProvider` now builds the frame index from
+  packet headers instead of decoding every frame, and jumps to the nearest keyframe when the wanted
+  frames are far apart. New optional `PyAVMediaProvider(decode_threads="FRAME")` turns on PyAV frame
+  threading (default `None`, unchanged).
 - Advanced the development version to `0.3.1.dev0` after the 0.3.0 release (no behavior change).
 - Moved the repository from the `kuration-ai` GitHub organization to `aintropy-ai`. Repository, documentation
   (`https://aintropy-ai.github.io/kuration-sdk/`) and issue links now use the new organization; the PyPI name
