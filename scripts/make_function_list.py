@@ -51,7 +51,9 @@ MISSING = {
         "The full set of choices for a job: what to measure, what limits to apply and how to "
         "choose."),
     "Arm": "One of the ways of choosing in a comparison: a name and its strategy.",
-    "Track": "Everything recorded for one person or object in one recording, in time order.",
+    "Track": (
+        "The readings for one person or object, in time order. It covers a whole recording, "
+        "or only the part being saved."),
     "WindowBuffer": (
         "The data inside one window. This is what your own measurement function receives."),
     "FrameRef": (
@@ -82,8 +84,8 @@ MISSING = {
         "What a tool for running work must be able to do. The built-in choices are this "
         "computer and Ray."),
     "ResourceSpec": (
-        "How many processors, how many graphics cards and how much memory a piece of work may "
-        "use."),
+        "How many processors, how many graphics cards and how much memory to ask Ray for, for "
+        "each piece of work. It has no effect when the work runs on this computer without Ray."),
     "PhysicalOperator": "One step in the detailed plan of how a job will run.",
     "PhysicalStage": "A group of steps in that plan that run together.",
     "FeatureStageResult": (

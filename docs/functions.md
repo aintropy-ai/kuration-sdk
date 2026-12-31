@@ -230,7 +230,7 @@ Most people never need these. They are for building tools on top of Kuration. Ma
 | `register_transform` | `name, factory, outputs, inputs, media_requirements, resources, lookbehind, lookahead, ownership, **metadata` | Register a transform factory, directly or as a decorator. |
 | `Registry` | `parent` | A deterministic component registry. Child entries shadow a parent without mutation. |
 | `render_html_report` | `*reports, title` | Render one or more typed/mapping reports as a self-contained static HTML document. |
-| `ResourceSpec` | `num_cpus, num_gpus, memory` | How many processors, how many graphics cards and how much memory a piece of work may use. |
+| `ResourceSpec` | `num_cpus, num_gpus, memory` | How many processors, how many graphics cards and how much memory to ask Ray for, for each piece of work. It has no effect when the work runs on this computer without Ray. |
 | `run_dataset_analyzer` | `name, dataset, parameters, options, registry` | Construct and run a CLI-compatible analyzer against a written dataset. |
 | `run_experiment` | `schema, adapter, sources, arms, segmenter, target_size, seed, baseline, group_of, tags_of, workers, on_error, streaming, progress, executor` | Score a shared source pool once and compare selections from multiple strategy arms. |
 | `run_stream_analyzer` | `name, schema, adapter, sources, segmenter, parameters, options, inputs, batch_size, device, on_error, progress, registry, analyzer` | Drive a stream-capable analyzer over a segmented tick stream in one bounded pass. |
@@ -253,7 +253,7 @@ Most people never need these. They are for building tools on top of Kuration. Ma
 | `Strategy` | `name, define, axes, method, weights, normalize, target, tag_coverage, group_cap, resolved, predicates, feature_space, method_params, filters, tags, scorers, registry` | The full set of choices for a job: what to measure, what limits to apply and how to choose. |
 | `StreamAnalyzer` | `*args, **kwargs` | Optional contract for analyzers that can be driven over a raw tick stream. |
 | `TimeseriesAdapter` | `schema, fields, time_column, entity_column, globals` | Configured by a column mapping over a `SchemaSpec`. |
-| `Track` | `source_id, entity_id, records, meta` | Everything recorded for one person or object in one recording, in time order. |
+| `Track` | `source_id, entity_id, records, meta` | The readings for one person or object, in time order. It covers a whole recording, or only the part being saved. |
 | `tracks_from_ticks` | `schema, ticks, source_id` | One Track per entity seen in the source (full-source span). Globals are merged into every record so they're addressable as `field:` modalities. |
 | `TransformContext` | `device, schema, transform, seed, ownership, lookbehind, lookahead, owned_lengths, inputs, valid_steps` | Typed metadata and boundary context for one transform batch. |
 | `union_define` | `arms` | Merge every arm's `define` specs. A shared metric name must mean one thing — conflicting specs for the same name raise (the score-once contract depends on it). |
