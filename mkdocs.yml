@@ -53,48 +53,12 @@ markdown_extensions:
       base_path: ["."]
       check_paths: true
 
-extra_css:
-  - assets/stylesheets/extra.css
-
 nav:
-  - Home: index.md
-  - Start:
-      - Core concepts: overview.md
-      - Quickstart: quickstart.md
-      - Pipeline: pipeline.md
-      - Cookbook: usage.md
-  - Build datasets:
-      - Schemas: schema.md
-      - Adapters and inputs: adapters.md
-      - Metrics DSL: dsl.md
-      - Selection strategies: strategies.md
-      - Outputs and integrity: output.md
-  - Extend:
-      - Operators: operators.md
-      - Operator inventory: operator-inventory.md
-      - Customization and discovery: customization.md
-      - Selection recipes: selection.md
-      - Pixel shift: pixel-shift.md
-      - Action-state consistency: action-state-consistency.md
-      - Collision detection: collision.md
-      - SLAM trajectory curation: slam.md
-      - Domain modules: domains.md
-      - Architecture: architecture.md
-  - Operate:
-      - Jobs and CLI: jobs.md
-      - Compatibility: compatibility.md
-      - Release notes: releases.md
-      - Community and support: community.md
-      - Releasing: releasing.md
-  - Reference:
-      - Python API: api.md
-      - Documentation contract: documentation-contract.md
-  - Project:
-      - Changelog: changelog.md
-      - Roadmap: roadmap.md
-      - Contributing: contributing.md
-      - Governance: governance.md
-      - Security policy: security.md
-      - Support: support.md
+  - Start here: index.md
+  - 1. Sources: sources.md
+  - 2. Conversion: conversion.md
+  - 3. Measured criteria: measured-criteria.md
+  - 4. Rejected footage: rejected-footage.md
+  - 5. Final outputs: final-outputs.md
 
 copyright: Kuration SDK documentation

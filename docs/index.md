@@ -1,64 +1,31 @@
-# Kuration documentation
+# Kuration SDK guide
 
-Kuration turns sequential source data into selected, inspectable, training-ready dataset
-artifacts. This documentation is organized around what you are trying to accomplish rather than
-the package's module layout.
+Kuration takes raw recordings, keeps the parts worth training on, and saves them as files a model can load.
 
-## Start here
+This guide follows four drone flights through the whole process:
 
-| If you are… | Read |
-|---|---|
-| Evaluating kuration | [Core concepts and product model](overview.md) |
-| Building a first dataset | [Guided quickstart](quickstart.md) |
-| Looking for a specific operation | [Pipeline guide](pipeline.md) |
-| Integrating an internal workflow | [Task cookbook](usage.md) |
+1. [Sources](sources.md): where data can come from, and how Kuration pulls it in.
+2. [Conversion](conversion.md): what Kuration does to each file format.
+3. [Measured criteria](measured-criteria.md): what you can measure, and how to set a limit.
+4. [Rejected footage](rejected-footage.md): what gets removed, and why.
+5. [Final outputs](final-outputs.md): which files you get, and what is inside them.
 
-## Build datasets
+The code continues from one page to the next, so run it in order.
 
-- [Schemas and semantics](schema.md) — declare fields, dimensions, media, rates, and meaning.
-- [Adapters and inputs](adapters.md) — CSV, JSONL, Parquet, arrays, Hugging Face, video, and
-  custom sources.
-- [Metrics and the closed DSL](dsl.md) — derive validated per-window signals.
-- [Selection strategies](strategies.md) — filter, rank, bin, cover, split, and budget.
-- [Outputs and artifact integrity](output.md) — modalities, containers, manifests, checksums,
-  resume, and reading data back.
+## The sample data
 
-## Extend kuration
+Every page uses the same four flights from a public dataset on Hugging Face, [Synthetic UAV Flight Trajectories](https://huggingface.co/datasets/riotu-lab/Synthetic-UAV-Flight-Trajectories). Each flight is a CSV file with the drone's position, saved 10 times a second. The flights were made in a drone simulator.
 
-- [Building operators](operators.md) — package a reusable curation decision, connect bounded
-  computation, test its contract, and distribute it as a plugin.
-- [Customization and discovery](customization.md) — registries, descriptors, metrics, scorers,
-  analyzers, adapters, encoders, methods, filters, containers, and presets.
-- [Architecture](architecture.md) — internal layers, execution boundaries, and design decisions.
+Our goal is to keep only the footage where the drone moves at 1.5 meters per second or faster.
 
-## Operate and audit
+The dataset uses the Apache 2.0 licence. It comes from Nacar and others, [VECTOR: Velocity-Enhanced GRU Neural Network for Real-Time 3D UAV Trajectory Prediction](https://doi.org/10.3390/drones9010008), *Drones*, 2025.
 
-- [Jobs and CLI reference](jobs.md) — validate, explain, run, inspect, compare, and gate JSON jobs.
-- [Cookbook: scale and reliability](usage.md#11-scale-robustness) — streaming, parallelism,
-  bounded checkpoints, Ray, cloud paths, failure behavior, and resume.
-- [Compatibility policy](compatibility.md) — supported surfaces, beta evolution, migrations, and
-  deprecation.
-- [Release notes](releases.md) — what changed in the current release candidate and any migration
-  considerations.
-- [Security policy](security.md) — private reporting and runtime trust boundaries.
-- [Releasing](releasing.md) — build, smoke-test, tag, and trusted-publishing process.
-
-## Reference
-
-- [Python API](api.md) — supported public names and exact signatures.
-- [Pipeline operators](pipeline.md#operator-reference) — method forms and validation behavior.
-- [Job specification](jobs.md) — declarative keys and command behavior.
-- [Documentation contract](documentation-contract.md) — audience and public-boundary rules.
-
-## Runnable examples
-
-The [`examples/`](https://github.com/aintropy-ai/kuration-sdk/tree/main/examples) directory contains download-free demos plus bounded
-public-data workflows. Start with:
+## Install
 
 ```bash
-python examples/quickstart.py --out quickstart-out
-python examples/05_custom_operators.py
-python examples/06_gameplay_operator_methods.py
+pip install "kuration-sdk[hf,parquet,array]"
 ```
 
-Every example used as a primary documentation path is exercised by CI.
+The names in brackets are optional parts. `hf` connects to Hugging Face, `parquet` reads Parquet files, and `array` reads HDF5 files.
+
+Next: [Sources](sources.md)

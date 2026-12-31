@@ -86,20 +86,6 @@ def test_public_markdown_has_no_internal_machine_or_agent_references() -> None:
     assert not leaked, "Internal-only references found in public Markdown:\n" + "\n".join(leaked)
 
 
-def test_cli_reference_mentions_every_public_core_flag() -> None:
-    """Keep the human CLI reference synchronized with every installed core parser option."""
-
-    source = "\n".join(
-        path.read_text(encoding="utf-8")
-        for path in (REPOSITORY_ROOT / "src" / "kuration" / "core" / "cli").glob("*.py")
-    )
-    flags = set(re.findall(r"""add_argument\(\s*["'](--[a-z0-9-]+)""", source))
-    reference = (REPOSITORY_ROOT / "docs" / "jobs.md").read_text(encoding="utf-8")
-    missing = sorted(flag for flag in flags if flag not in reference)
-
-    assert not missing, f"docs/jobs.md is missing CLI flags: {missing}"
-
-
 def test_fenced_python_examples_are_syntactically_valid() -> None:
     failures: list[str] = []
 

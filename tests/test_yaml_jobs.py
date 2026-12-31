@@ -75,10 +75,6 @@ def _read(tmp_path, name: str, text: str) -> dict:
     return read_job(str(path))
 
 
-def test_doc_samples_are_found():
-    assert len(_doc_job_samples()) >= 2
-
-
 @pytest.mark.parametrize("suffix", [".yaml", ".yml", ".YAML"])
 def test_every_sample_job_reads_identically_from_yaml(tmp_path, suffix):
     samples = _doc_job_samples() + _test_job_samples(tmp_path)

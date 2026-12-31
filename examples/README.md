@@ -42,8 +42,8 @@ python examples/07_action_state_consistency.py
 | **public_data/teapearce_csgo** | a bounded public-data workflow: adapt TeaPearce's frame-keyed HDF5, balance action diversity, preserve rare combat events, and optionally emit raw frame tensors. |
 | **public_data/open_p2p** | parse Open P2P protobuf annotations, balance cross-game actions, retain system corrections and instruction spans, and join selected indices back to video. |
 
-For the full recipe catalog (cloud I/O, streaming, filters, composition, custom adapters/
-encoders/metrics/scorers, the CLIs), see [`../docs/usage.md`](../docs/usage.md).
+For a step-by-step guide to the whole process, with sample runs, see
+[`../docs/index.md`](../docs/index.md).
 
 For dataset provenance, licensing notes, bounded download instructions, offline structural
 demos, and the equivalent command-line sessions, see
