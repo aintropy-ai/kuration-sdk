@@ -27,12 +27,29 @@ Each file counts as one recording. Kuration never changes your original files.
 
 [Conversion](conversion.md) lists the file formats.
 
+### Supported websites
+
+These sites host public robot, drone and video datasets:
+
+| Website | Can Kuration read from it? | What you pass in |
+|---|---|---|
+| [Hugging Face](https://huggingface.co/datasets) | Yes, built in | `hf://datasets/owner/name/file.csv` |
+| [Zenodo](https://zenodo.org) | Yes, one file at a time | `https://zenodo.org/records/12568873/files/D1_NOON6_A.csv` |
+| [Kaggle](https://www.kaggle.com/datasets) | Yes, one file at a time | `https://www.kaggle.com/api/v1/datasets/download/owner/name/file.csv` |
+| [Open X-Embodiment](https://robotics-transformer-x.github.io) | **No.** Its files are in the TFRecord format, which Kuration can't read | Convert the files to a [supported format](conversion.md#supported-formats) first |
+
+- The file itself must also be in a supported format. A site being listed here doesn't mean every dataset on it will work.
+- Zenodo and Kaggle links count as web links, so they need `kuration-sdk[cloud]` and `aiohttp`.
+- Zenodo limits how many requests you can make. For many files, download them first.
+- Some datasets need you to sign in or accept terms on the website. Download those first.
+- For a dataset that comes as a `.zip`, download and unzip it, then pass in the files.
+
 ### How each source is pulled in
 
-- **Cloud storage, Hugging Face and web links:** Kuration reads the files over the internet each time you run it. For formats that need a real file, such as Parquet, it downloads a temporary copy and deletes it afterward.
+- **Files stored online:** Kuration reads the files over the internet each time you run it. For formats that need a real file, such as Parquet, it downloads a temporary copy and deletes it afterward.
 - **Private cloud storage:** it uses the sign-in already set up on your computer for that service.
 - **Live cameras:** it first records the camera to a video file for the number of seconds you choose. It then treats that file like any other video.
-- **Kaggle, Zenodo and similar sites:** there is no built-in connection. Download the files first, or use a direct web link if the site gives you one.
+- **Web links:** the link must end in a file ending Kuration knows, such as `.csv`.
 
 ## The code
 
@@ -76,6 +93,8 @@ samples per second: 10.0
 ## Common problems
 
 **`cannot infer an adapter`.** Kuration doesn't know this file ending. See the list in [Conversion](conversion.md#supported-formats).
+
+**A Zenodo link is refused.** The site's download button adds `?download=1` to the link. Remove it, so the link ends in the file name.
 
 **`contain '.'`.** Column names can't have a dot in them. Many robot datasets on Hugging Face use names such as `observation.state`. Rename those columns first.
 
