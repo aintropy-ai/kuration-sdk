@@ -1,7 +1,8 @@
 # Changelog
 
 This project follows semantic versioning after `1.0`. During the `0.x` beta, minor releases may
-change documented APIs with the notice and deprecation process in `docs/compatibility.md`.
+change documented APIs with the notice and deprecation process in the
+[compatibility policy](https://github.com/aintropy-ai/kuration-sdk/blob/ff40606f37c95e16b8daafb84a90108241097ddf/docs/compatibility.md).
 
 ## Unreleased
 
@@ -24,7 +25,7 @@ curate job and hand-off manifest.
 
 - Added `kur-hub-export` (`kur hub-export`) and `kuration.core.hub_export`: build a pinned curate job
   and a `scrawler.handoff/v1` manifest from a LeRobot v2/v3 dataset on the Hugging Face Hub, using only
-  public Hub metadata and no other package. See `docs/jobs.md`.
+  public Hub metadata and no other package. See `docs/sources.md`.
 - Advanced the development version to `0.2.1.dev0` after the 0.2.0 release (no behavior change).
 
 ## 0.2.0
@@ -39,13 +40,13 @@ the minimum `ray` to 2.57.0.
   receiving the output directory, final manifest, `DatasetWriteResult`, write parameters and a
   free-form `context`. Jobs gain optional `context` and `on_hook_error` keys (also in the job JSON
   Schema); failures raise `PublishHookError` or warn, per hook or per job. With no hook registered
-  nothing changes. See `docs/output.md`.
+  nothing changes. See `docs/add-ons.md`.
 - Added YAML job specs. Every `kur-*` job command (`kur-validate`, `kur-explain`, `kur-preview`,
   `kur-curate`, `kur-experiment`, `kur-report`, and the `kur` dispatcher) now accepts a `.yaml` or
   `.yml` job, decoded by a strict JSON-compatible YAML reader (YAML 1.2 core scalars, no aliases,
   non-string or duplicate keys, non-finite numbers, or non-standard tags) and validated by the same
   JSON Schema as JSON jobs. JSON reading is unchanged. PyYAML is the new optional `yaml` extra
-  (also in `all` and `dev`). See `docs/jobs.md`.
+  (also in `all` and `dev`). See `docs/settings-files.md`.
 - Raised the minimum `ray` to 2.57.0 (the `ray` extra, the dev dependencies and the minimum-versions constraints), the first
   release that fixes CVE-2026-126195, so the minimum dependency vulnerability audit passes again.
 - Fixed `kuration.selection` offering `ClassVar` (a `typing` import in `operations.py`) as an
@@ -60,7 +61,7 @@ the minimum `ray` to 2.57.0.
   audits a written curated dataset (not any windowed pipeline), the SLAM stats sample needs a
   selection stage for `selected-vs-rejected` evidence and an explicit `gameplay` import, and the
   three invocation styles now select the same windows. The README and the SLAM sample in
-  `docs/domains.md` are executed by `tests/test_readme_examples.py`.
+  [`docs/domains.md`](https://github.com/aintropy-ai/kuration-sdk/blob/ff40606f37c95e16b8daafb84a90108241097ddf/docs/domains.md) are executed by `tests/test_readme_examples.py`.
 - Corrected the code samples linked from the README use-case table: the collision usage sample
   now bins before `sample("equal")`, the live action-state sample passes
   `join_video(..., on="frame_index")` (the default timestamp alignment needs a tolerance), the SLAM
@@ -73,9 +74,9 @@ First public release. It includes everything in the earlier release candidates `
 through `0.1.0rc5`, which were not published to PyPI and are kept below as history.
 
 - Every built-in operator is now labeled Selection, Annotation, or Aggregation in
-  `docs/operators.md` and `docs/operator-inventory.md`, by its primary effect on the segment
+  [`docs/operators.md`](https://github.com/aintropy-ai/kuration-sdk/blob/ff40606f37c95e16b8daafb84a90108241097ddf/docs/operators.md) and [`docs/operator-inventory.md`](https://github.com/aintropy-ai/kuration-sdk/blob/ff40606f37c95e16b8daafb84a90108241097ddf/docs/operator-inventory.md), by its primary effect on the segment
   pool. No built-in operator is Aggregation yet — a confirmed gap (reducing a per-window
-  feature to a per-group rollup), not an oversight; see `action-state-consistency.md`.
+  feature to a per-group rollup), not an oversight; see [`action-state-consistency.md`](https://github.com/aintropy-ai/kuration-sdk/blob/ff40606f37c95e16b8daafb84a90108241097ddf/docs/action-state-consistency.md).
 - Renamed `gameplay.slam_pipeline` to `gameplay.slam_reconstruct` (groups with
   `slam_quality`/`slam_motion_diversity` under one `slam_` prefix for discoverability). Clean
   rename, no compatibility alias. Extracted `CollisionMechanics`'s per-tick velocity/turn-rate

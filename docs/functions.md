@@ -226,8 +226,8 @@ Most people never need these. They are for building tools on top of Kuration. Ma
 | `PluginCheckResult` | `name, value, descriptors=..., errors=..., warnings=...` | One independently loaded plugin's descriptor and discovery diagnostics. |
 | `preview_dataset` | `schema, adapter, sources, max_sources=3, max_ticks_per_source=10000, examples=5` | Read a bounded source sample and summarize shape, quality, and representative ticks. |
 | `progress_callback` | `progress='auto'` | Resolve a progress selection into the SDK's structured callback contract. |
-| `ProgressCallback` | `*args, **kwargs` | A function of yours that Kuration calls with progress updates, or `None` for no updates. |
-| `ProgressSpec` | `*args, **kwargs` | What you can give as `progress=`: your own function, a display style such as `"auto"`, or `True` or `False`. |
+| `ProgressCallback` |  | A function of yours that Kuration calls with progress updates, or `None` for no updates. |
+| `ProgressSpec` |  | What you can give as `progress=`: your own function, a display style such as `"auto"`, or `True` or `False`. |
 | `PublishHookError` | `message, failures` | One or more fatal publish hooks failed *after* the dataset was committed. |
 | `PyAVMediaProvider` | `remote_cache_size=4` | CPU RGB provider backed by PyAV, with bounded reuse of staged remote videos. |
 | `QualityGateError` | `result` | Raised when one or more configured quality expectations fail. |

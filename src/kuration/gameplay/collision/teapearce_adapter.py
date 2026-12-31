@@ -5,7 +5,8 @@ Each `.npy` file (e.g. `dm_july2021_expert_1.npy`, from the `dataset_dm_expert_d
 archives) is a plain object array of shape `(n_frames, 6)`. Column 1 is a `curr_vars` dict
 per frame containing real, verified position/angle/velocity/health telemetry
 (`localpos1/2/3`, `viewangle_xy/vert`, `vel_1/2/3`, `obs_health`, `tp_wasd`, `tp_lclick`,
-...) scraped via memory-read + Game State Integration -- see `docs/collision.md` for the
+...) scraped via memory-read + Game State Integration -- see the earlier collision page
+(https://github.com/aintropy-ai/kuration-sdk/blob/ff40606/docs/collision.md) for the
 verification performed against real dust2 map geometry (bounding-box containment, raw
 raycast hit-rate/distance distribution, and NAV-mesh floor-height checks at both real
 respawn events found in the data, all consistent with a correctly-aligned coordinate
@@ -15,7 +16,7 @@ One kuration source = one `.npy` file (one continuous recording), mirroring
 `asg_adapter.py`'s one-source-per-continuous-tick-sequence convention.
 
 Known approximations, all discussed and accepted before writing this (see
-`docs/collision.md`'s TeaPearce section for the full reasoning):
+that page's TeaPearce section for the full reasoning):
 - `onground` is always reported True. No ground-truth onground signal exists in
   `curr_vars`; the collision operator's learned-baseline lookup already has a
   ground-fallback for exactly this situation, and ducking/onground never affect the

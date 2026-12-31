@@ -3,19 +3,23 @@
 ## What this document is
 
 Every layer of kuration was designed around one thesis, restated independently in at least
-five places (`docs/pipeline.md`, `docs/customization.md`, `docs/overview.md`,
-`docs/documentation-contract.md`, `README.md`) but never written down once, end to end, as a
+five places ([`docs/pipeline.md`][old-pipeline], [`docs/customization.md`][old-customization], [`docs/overview.md`][old-overview],
+[`docs/documentation-contract.md`][old-documentation-contract], `README.md`) but never written down once, end to end, as a
 single governing statement with its concrete mechanism, its deliberate limits, and its known
 gaps. That's what this document is for — a durable reference for **design decisions**, read
 before adding a seam, a pipeline method, or a new escalation rung, by a human or an LLM.
 
-**It is not** another design deep-dive (`docs/architecture.md` already owns "why this layer
+**It is not** another design deep-dive ([`docs/architecture.md`][old-architecture] already owns "why this layer
 works this way"), not the build log (`PLAN.md` owns "what shipped, in what phase"), and not
-usage documentation (`docs/usage.md`, `docs/pipeline.md` own "how to call this"). Where those
+usage documentation (`docs/options.md` and the walkthroughs own "how to call this"). Where those
 documents already say something well, this one cites and links rather than re-explains
-(`docs/documentation-contract.md`: "Content has one canonical home"). What's new here is
+([`docs/documentation-contract.md`][old-documentation-contract]: "Content has one canonical home"). What's new here is
 the cross-cutting synthesis, including the pipeline-carrier direction adopted after the first
 gameplay analyzers exposed a gap between pipeline configuration and stateful enrichment.
+
+Links to `docs/` pages, and short names such as `pipeline.md`, mean the
+[earlier docs](https://github.com/aintropy-ai/kuration-sdk/tree/ff40606f37c95e16b8daafb84a90108241097ddf/docs). The current guide starts at
+[`docs/index.md`](docs/index.md).
 
 ## The thesis
 
@@ -31,13 +35,13 @@ For input-backed work, this has a second, equally important consequence:
 > pipeline. A detached result is appropriate only when the caller explicitly asks to inspect,
 > analyze, compare, publish, or otherwise terminate the pipeline.
 
-This is stated at the API level in `docs/pipeline.md` (the pipeline "calls the existing
+This is stated at the API level in [`docs/pipeline.md`][old-pipeline] (the pipeline "calls the existing
 engine... the explicit APIs remain available"), turned into documentation *policy* in
-`docs/documentation-contract.md` ("The pipeline API is the default teaching interface. The
+[`docs/documentation-contract.md`][old-documentation-contract] ("The pipeline API is the default teaching interface. The
 classic API is the explicit path... Documentation should name the path being used"), and is the
-implicit shape of `docs/customization.md`'s opening sentence: every seam — adapters, metrics,
+implicit shape of [`docs/customization.md`][old-customization]'s opening sentence: every seam — adapters, metrics,
 scorers, batch transforms, encoders, selection methods, filters, containers, presets, operators,
-analyzers — "resolve... through the same descriptor model" (`docs/customization.md`). One
+analyzers — "resolve... through the same descriptor model" ([`docs/customization.md`][old-customization]). One
 mechanism, many depths, not many mechanisms.
 
 ## The decision ladder
@@ -236,7 +240,7 @@ beginner/expert line. They're actually orthogonal:
 | **classic/explicit control** | hand-authored job JSON referencing named custom components | `SchemaSpec`, `load_strategy`, `curate()`/`write_dataset()`, arbitrary `group_of`/`tags_of` callables |
 
 A JSON job can already reference a custom, expert-registered adapter or scorer *by name* — the
-real boundary `docs/jobs.md` draws is data/names (jobs) vs. arbitrary code
+real boundary [`docs/jobs.md`][old-jobs] draws is data/names (jobs) vs. arbitrary code
 (`write_dataset(...)` directly): "If you need arbitrary code, call `write_dataset(...)`
 directly... graduating from a job file to Python is mechanical" (`jobs.md`). Don't
 assume "the CLI is beginner, Python is expert" — plenty of expert work (registering a new
@@ -315,12 +319,12 @@ different boundary.
 
 ### Documentation and examples
 
-- `docs/pipeline.md`, `docs/action-state-consistency.md`, `docs/api.md`, and
+- [`docs/pipeline.md`][old-pipeline], [`docs/action-state-consistency.md`][old-action-state-consistency], [`docs/api.md`][old-api], and
   `examples/07_action_state_consistency.py` teach `.action_state_consistency(...)` first and
   retain `.analyze(...)` as the detached-result alternative.
-- `docs/pixel-shift.md` correctly teaches `.pixel_shift(...)` first; `PixelShiftReport` remains
+- [`docs/pixel-shift.md`][old-pixel-shift] correctly teaches `.pixel_shift(...)` first; `PixelShiftReport` remains
   the detailed expert ledger path.
-- `docs/slam.md`, `README.md`, and `examples/06_gameplay_operator_methods.py` already teach
+- [`docs/slam.md`][old-slam], `README.md`, and `examples/06_gameplay_operator_methods.py` already teach
   pipeline-returning gameplay methods. The example should add action-state once it can run
   without obscuring the model-free SLAM demonstration, or a focused replacement should cover
   the new method.
@@ -372,8 +376,8 @@ compatibility:
 - **`PLAN.md` predates the pipeline layer.** Its "non-negotiable" design principles
   and phase log never mention `input()` or pipeline operators at all — they
   were written for the classic-API-only era. If you're looking for *why* the pipeline layer was
-  added on top, that rationale lives in `docs/pipeline.md` and
-  `docs/documentation-contract.md`, not in the historical build log. Treat `PLAN.md` as
+  added on top, that rationale lives in [`docs/pipeline.md`][old-pipeline] and
+  [`docs/documentation-contract.md`][old-documentation-contract], not in the historical build log. Treat `PLAN.md` as
   authoritative for the classic engine's invariants, and this document plus `pipeline.md` as
   authoritative for the two-tier API story layered on top later.
 - **Job-spec vs. Python is not a strict subset of pipeline vs. classic** — see the two-axes table
@@ -404,8 +408,19 @@ When adding a new capability, ask, in order:
    is the point of the call?
 
 If the answer to all six is yes, it belongs in the SDK exactly the way every existing seam
-does. Update the canonical home for that layer (`docs/customization.md`, `docs/operators.md`,
-etc. — see `docs/documentation-contract.md`'s ownership table) rather than duplicating an
+does. Update the canonical home for that layer (`docs/add-ons.md`, `docs/options.md`,
+etc. — see [`docs/documentation-contract.md`][old-documentation-contract]'s ownership table) rather than duplicating an
 explanation here. This document owns the stable thesis, cross-cutting contracts, and dated
 adherence audit; implementation detail still belongs in the architecture and canonical feature
 guides.
+
+[old-pipeline]: https://github.com/aintropy-ai/kuration-sdk/blob/ff40606f37c95e16b8daafb84a90108241097ddf/docs/pipeline.md
+[old-customization]: https://github.com/aintropy-ai/kuration-sdk/blob/ff40606f37c95e16b8daafb84a90108241097ddf/docs/customization.md
+[old-overview]: https://github.com/aintropy-ai/kuration-sdk/blob/ff40606f37c95e16b8daafb84a90108241097ddf/docs/overview.md
+[old-documentation-contract]: https://github.com/aintropy-ai/kuration-sdk/blob/ff40606f37c95e16b8daafb84a90108241097ddf/docs/documentation-contract.md
+[old-architecture]: https://github.com/aintropy-ai/kuration-sdk/blob/ff40606f37c95e16b8daafb84a90108241097ddf/docs/architecture.md
+[old-jobs]: https://github.com/aintropy-ai/kuration-sdk/blob/ff40606f37c95e16b8daafb84a90108241097ddf/docs/jobs.md
+[old-action-state-consistency]: https://github.com/aintropy-ai/kuration-sdk/blob/ff40606f37c95e16b8daafb84a90108241097ddf/docs/action-state-consistency.md
+[old-api]: https://github.com/aintropy-ai/kuration-sdk/blob/ff40606f37c95e16b8daafb84a90108241097ddf/docs/api.md
+[old-pixel-shift]: https://github.com/aintropy-ai/kuration-sdk/blob/ff40606f37c95e16b8daafb84a90108241097ddf/docs/pixel-shift.md
+[old-slam]: https://github.com/aintropy-ai/kuration-sdk/blob/ff40606f37c95e16b8daafb84a90108241097ddf/docs/slam.md
