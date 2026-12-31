@@ -87,6 +87,8 @@ kur-check match_data --analyzer aintropy/action-state-consistency \
     --analyzer-config rule.json --analyzer-options names.json
 ```
 
+**`PASS` can also mean there was nothing to check.** Look at the `inconclusive` list in the output.
+
 ## Camera path
 
 `slam_reconstruct()` works out where the camera went, using only the video and an AI model. It needs `kuration-sdk[slam]`, a model download and preferably a graphics card. **We haven't run the model.**
