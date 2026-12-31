@@ -29,17 +29,19 @@ Each file counts as one recording. Kuration never changes your original files.
 
 ### Supported websites
 
-These sites host public robot, drone and video datasets:
+These are common places to find public robot, drone and video datasets:
 
 | Website | Can Kuration read from it? | What you pass in |
 |---|---|---|
 | [Hugging Face](https://huggingface.co/datasets) | Yes, built in | `hf://datasets/owner/name/file.csv` |
 | [Zenodo](https://zenodo.org) | Yes, one file at a time | `https://zenodo.org/records/12568873/files/D1_NOON6_A.csv` |
 | [Kaggle](https://www.kaggle.com/datasets) | Yes, one file at a time | `https://www.kaggle.com/api/v1/datasets/download/owner/name/file.csv` |
+| [GitHub](https://github.com) | Yes, one file at a time | `https://raw.githubusercontent.com/owner/name/main/file.csv` |
 | [Open X-Embodiment](https://robotics-transformer-x.github.io) | **No.** Its files are in the TFRecord format, which Kuration can't read | Convert the files to a [supported format](conversion.md#supported-formats) first |
+| [arXiv](https://arxiv.org) and [Semantic Scholar](https://www.semanticscholar.org) | **No.** They hold papers, not data files | Follow the paper's link to its dataset |
 
 - The file itself must also be in a supported format. A site being listed here doesn't mean every dataset on it will work.
-- Zenodo and Kaggle links count as web links, so they need `kuration-sdk[cloud]` and `aiohttp`.
+- Zenodo, Kaggle and GitHub links count as web links, so they need `kuration-sdk[cloud]` and `aiohttp`.
 - Zenodo limits how many requests you can make. For many files, download them first.
 - Some datasets need you to sign in or accept terms on the website. Download those first.
 - For a dataset that comes as a `.zip`, download and unzip it, then pass in the files.
@@ -95,6 +97,8 @@ samples per second: 10.0
 **`cannot infer an adapter`.** Kuration doesn't know this file ending. See the list in [Conversion](conversion.md#supported-formats).
 
 **A Zenodo link is refused.** The site's download button adds `?download=1` to the link. Remove it, so the link ends in the file name.
+
+**A GitHub link fails.** The link to a file's normal page doesn't work. Open the file on GitHub, click **Raw**, and use that link.
 
 **`contain '.'`.** Column names can't have a dot in them. Many robot datasets on Hugging Face use names such as `observation.state`. Rename those columns first.
 
