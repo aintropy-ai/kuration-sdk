@@ -53,6 +53,9 @@ markdown_extensions:
       base_path: ["."]
       check_paths: true
 
+extra_css:
+  - assets/stylesheets/extra.css
+
 validation:
   anchors: warn
 
