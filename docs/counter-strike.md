@@ -171,7 +171,7 @@ If you already have an `.mp4` and a table, you only need the last step:
 moves.join_video({"moves.csv": "game.mp4"}, tolerance=0.05)
 ```
 
-The first part says which video belongs to which table. Without `on=`, Kuration matches them by time and takes the nearest frame. `tolerance=0.05` means a frame may be at most 0.05 seconds away. If a row has no frame that close, you get an error. Add `mismatch="drop"` to leave such rows out instead.
+The first part says which video belongs to which table. For many files with matching names, use a function instead: `lambda name: name.replace(".csv", ".mp4")`. The videos must all have nearly the same frame rate. Without `on=`, Kuration matches them by time and takes the nearest frame. `tolerance=0.05` means a frame may be at most 0.05 seconds away. If a row has no frame that close, you get an error. Add `mismatch="drop"` to leave such rows out instead.
 
 ### Sample run
 

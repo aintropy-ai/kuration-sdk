@@ -41,7 +41,7 @@ Each step gives you a **new** job and leaves the old one unchanged. `days.filter
 | `reduce` | How to turn the window into one number. See the next table |
 | `of` | Which column. For one part of a position, name the `entity=` column, the position and the part: `"player.position.x"`. With no `entity=` column, start with `entity` |
 | `map` | What to do to each value first: `"speed"`, `"angle_delta"`, `"delta"`, `"abs"` or `"bit:NAME"` |
-| `filter` | Measure only some rows, such as `"HUFL>10"` |
+| `filter` | Measure only some rows. For numbers, use `>`, `>=`, `<`, `<=` or `==`, such as `"HUFL>10"`. For text, use `"activity==walking"`. For a button, use `"buttons:bit:forward"` |
 | `scope` | `"pooled"` mixes all people or objects together. `"per_entity_mean"` measures each one, then takes the average |
 
 `.measure("load")` is short for the average of the column `load`.
@@ -60,9 +60,9 @@ Each step gives you a **new** job and leaves the old one unchanged. `days.filter
 
 Text columns work only with `"count"`, `"nunique"` and `"entropy"`.
 
-**Ignore impossible jumps.** In a schema you write yourself, add `"max_rate": 400` to a position. `map="speed"` then ignores any step faster than that.
+**Ignore impossible jumps.** Write `.as_position("position", dims=["x", "y"], max_rate=400)`, or add `"max_rate": 400` to a position in your own schema. `map="speed"` then ignores any step faster than that.
 
-**Surprising results.** `.action_residual(obs="position", action="action")` gives each window a score for how unusual the outcome of an action was, compared with similar moments elsewhere.
+**Surprising results.** `.action_residual(obs="position", action="action")` gives each window a score for how unusual the outcome of an action was, compared with similar moments elsewhere. It needs `kuration-sdk[methods]`.
 
 ### Your own function
 
@@ -119,8 +119,9 @@ If you leave out the method, Kuration uses `"equal"` when there is a `.bin()`, a
 | `clusters` | `"cluster-balanced"`, `"k-center"`, `"facility-location"` | How many sets of similar windows to make | 2048, or fewer if there aren't that many windows |
 | `knn_k` | `"rare"`, `"typical"` | How many neighbors to compare each window with | 10 |
 | `rare_sample` | `"rare"`, `"typical"` | The most windows to compare against | 20,000 |
+| `target` | `"dsir"` | `{"metric": "swing"}` favors windows with more of that measurement. `{"anchor_metric": "swing", "anchor_quantile": 0.75}` picks windows like the top 25% | An even mix |
 | `dsir_bins` | `"dsir"` | How many levels to split each measurement into | 8 |
-| `group_cap` | Any method, after `.group()` | The largest share one group may have, such as `0.2` | No limit |
+| `group_cap` | Any method, after `.group()` | How far one group may go above an equal share. `1.0` means no more than an equal share, and `1.5` means up to half as much again. **Extra windows are dropped, not replaced**, so you may get fewer than you asked for | No limit |
 | `test_hours` | `hours=` | How many hours to set aside for testing | 0 |
 
 ## Remove near-copies and oddities
@@ -151,15 +152,19 @@ Set rules with `.expect()`. They are checked by `.preview()` and `.review()`, wh
 | Rule | Meaning | Where it works |
 |---|---|---|
 | `min_sources=20` | At least this many recordings | Everywhere |
-| `max_skipped_sources=0` | At most this many recordings that couldn't be read | Everywhere |
+| `max_skipped_sources=0` | At most this many recordings that couldn't be read | `.review()`, `kur-check` |
 | `max_missing={"OT": 0.01}` | The largest share of missing values, from 0 to 1 | `.preview()` |
 | `require_modalities=["OT"]` | Columns that must exist | `.preview()`, `kur-check` |
-| `min_tag_coverage={"activity:falling": 5}` | At least this many windows with a label | `.review()` |
-| `max_group_fraction=0.25` | The largest share from one group | `.review()` |
+| `min_tag_coverage={"activity:falling": 5}` | At least this many windows with a label | `.review()` with `n=` |
+| `max_group_fraction=0.25` | The largest share from one group | `.review()` with `n=` and `.group()` |
 | `min_budget_utilization=0.98` | The share of the hours you asked for that you must get | `.review()` with `hours=`, `kur-check` |
 | `max_budget_underfill_seconds=60` | How many seconds short you may be | `.review()` with `hours=`, `kur-check` |
 | `min_shards=100` | At least this many files | `kur-check` |
 | `require_verified=True` | Every file was opened and checked | `kur-check --verify` |
+
+**A rule used in the wrong place counts as broken.** It isn't skipped.
+
+**With `hours=`, reviewing also saves.** Give it a folder: `.review(path="training_data")`. It saves the dataset there and then checks it.
 
 `.check()` gives you the result instead of an error:
 
@@ -187,8 +192,8 @@ For a saved dataset, put the same names in a file such as `rules.json` and run `
 | `include`, `exclude` | Which columns to save, or leave out | All number columns |
 | `short_policy` | What to do with a file that isn't full: `"keep"`, `"pad"` or `"drop"` | `"keep"` |
 | `preset` | Ready-made settings: `"numpy-timeseries"`, `"pytorch-sequences"` (pads short files) or `"tabular"` (Parquet) | None |
-| `categorical` | With a preset, what to do with text columns: `"omit"`, `"integer-vocab"`, `"encoder"` or `"error"` | You must choose |
-| `modalities` | Exactly what to save. See below | Every number column |
+| `categorical` | With a preset, what to do with text columns: `"omit"`, `"integer-vocab"`, `"encoder"` or `"error"`. The middle two need more settings, so [`spec=`](people.md#save-the-labels-too) is simpler for saving labels | You must choose |
+| `modalities` | Exactly what to save. Anything you don't list is left out. See below | Every number column |
 | `spec` | All of these as one dictionary. Needed for [saving labels as numbers](people.md#save-the-labels-too) | None |
 | `span_seconds`, `span_steps` | With `hours=`, save stretches of this length instead of whole recordings | Whole recordings |
 | `dry_run` | Plan the job without writing anything | `False` |
@@ -204,7 +209,7 @@ Each entry in `modalities=` has a number type, a shape and a `source`:
 | `"vocab:activity"` | A text column as numbers. Works with `spec=` |
 | `"encoder:NAME"` | Something your own [add-on](add-ons.md) makes |
 
-You can save straight to cloud storage with `s3://`, `gs://` or `az://`. **We haven't tested this.**
+You can save straight to cloud storage with `s3://`, `gs://` or `az://`. **We haven't tested this.** If a job crashes, it can leave a file called `.kuration-writer.lock` that blocks the next one. Delete it only when nothing is still saving.
 
 **With `hours=`, windows that break a limit are never used to fill the time.** You get fewer hours instead. `saved["results"]["budget"]` shows what you asked for and what you got.
 

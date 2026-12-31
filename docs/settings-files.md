@@ -15,12 +15,12 @@ link = ("https://raw.githubusercontent.com/zhouhaoyi/ETDataset/"
 Path("power.csv").write_text(read_text(link))
 ```
 
-This job keeps the days with the biggest temperature swings, up to 240 hours in all:
+This job keeps the days with the biggest temperature swings, about 240 hours (10 days) in all:
 
 ```python
 Path("job.json").write_text("""{
   "schema": {"name": "power", "entity_axis": "entity",
-             "sample_hz": 0.000277777777778,
+             "sample_hz": 0.0002777777777777778,
              "fields": {"HUFL": {"kind": "scalar"}, "OT": {"kind": "scalar"}}},
   "adapter": {"type": "timeseries", "time_column": "date",
               "fields": {"HUFL": "HUFL", "OT": "OT"}},
@@ -34,6 +34,8 @@ Path("job.json").write_text("""{
   "train_hours": 240, "span_steps": 24, "out": "from_a_file"
 }""")
 ```
+
+`sample_hz` is 1/3600, one row an hour. A settings file can't hold a fraction, so write the number out in full.
 
 Check the file, then run it:
 
@@ -55,7 +57,7 @@ print(len(list(iter_shards("from_a_file"))), "days saved")
 ```
 
 ```text
-11 days saved
+10 days saved
 ```
 
 **A settings file can ask for hours, but not for a number of windows.** For a number of windows, use Python.
@@ -87,6 +89,7 @@ print(len(list(iter_shards("from_a_file"))), "days saved")
 | `clip_aggregate` | How the scores of several windows become one score for a longer stretch: `max`, `min` or `mean` | `max` |
 | `resume`, `force` | Continue a stopped job, or replace an old one. Not both | `false` |
 | `memory_budget`, `batch_size`, `max_in_flight`, `checkpoint_dir`, `spill_dir` | The same as in `.options()` | The same |
+| `context`, `on_hook_error` | A note to pass to your [after-save function](add-ons.md#something-to-do-after-saving), and whether to `raise` an error or `warn` if it fails | None, and as you set it |
 
 ### Inside `strategy`
 
@@ -94,7 +97,7 @@ print(len(list(iter_shards("from_a_file"))), "days saved")
 |---|---|
 | `define` | `.measure()`. Each name has a `source`, a `reduce`, and optionally `map`, `filter` and `scope` |
 | `binning` | `.bin()`: `{"axes": [{"metric": "swing", "bins": 4}]}` |
-| `selection` | `.sample()`: `method`, `weights`, `normalize`, `target`, `group_cap`. `predicates` are your limits |
+| `selection` | `.sample()`: `method`, `weights`, `normalize`, `target`, `group_cap`, written as `{"max_group_overshoot": 1.5}`. `predicates` are your limits |
 | `feature_space` | The measurements to compare windows by |
 | `filters` | `.filter("dedup")` or `.filter("anomaly")`: `[{"type": "dedup"}]` |
 | `tags` | `.tag()` |
@@ -133,14 +136,14 @@ Add `--help` to any command to see everything it can do. `kur curate` is the sam
 | `kur-init FILES --out job.json` | Writes a starting settings file. It groups by the first number column, so change that to something useful | `--window` (64), `--train-hours` (1), `--dataset-out` (`curated`) |
 | `kur-validate job.json` | Checks a settings file | `--check-sources` also checks the data files |
 | `kur-explain job.json` | Describes what will happen, with warnings, and saves nothing | `--json` |
-| `kur-preview job.json` | Tries it on a small sample | `--max-sources` (3), `--max-ticks` (10,000) |
+| `kur-preview job.json` | Shows a small sample of the input data: columns, ranges and missing values | `--max-sources` (3), `--max-ticks` (10,000) |
 | `kur-curate job.json` | Runs it | `--force`, `--quiet`, `--review` |
 | `kur-experiment job.json` | Compares several ways of choosing | `--out result.json` |
 | `kur-report job.json` | Measures everything and chooses nothing | |
 | `kur-import FILES --out DIR` | Converts everything and rejects nothing | `--time`, `--entity`, `--hz`, `--container` (`npz`), `--shard-length` (one file per recording) |
 | `kur-inspect DIR` | Shows what a saved dataset holds | `--verify` opens every file |
 | `kur-stats DIR` | Summarizes the values | `--html FILE`, `--no-content` is quicker |
-| `kur-check DIR` | Tests a saved dataset | `--policy rules.json`, `--analyzer NAME` |
+| `kur-check DIR` | Tests a saved dataset | `--policy rules.json`, `--analyzer NAME`, `--analyzer-config FILE`, `--analyzer-options FILE` |
 | `kur-diff A B` | Compares two saved datasets | `--verify` |
 | `kur-export DIR --out DIR2` | Copies a saved dataset out as plain files | `--format` `npz`, `npy` or `parquet`; `--split`; `--modalities a,b` |
 | `kur-hub-export owner/name --out DIR` | Prepares a job for a [robot dataset on Hugging Face](sources.md#hugging-face-datasets) | `--window` (64), `--train-hours` (1) |

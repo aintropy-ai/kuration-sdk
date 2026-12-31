@@ -95,9 +95,12 @@ from kuration import HuggingFaceAdapter, SchemaSpec, input
 schema = SchemaSpec.from_dict({"name": "robot", "sample_hz": 10, "fields": {
     "speed": {"kind": "scalar"}}})
 reader = HuggingFaceAdapter(schema, dataset="owner/name", split="train",
-                            fields={"speed": "speed"}, time_column="timestamp")
+                            fields={"speed": "speed"}, time_column="timestamp",
+                            source_column="episode")
 robot = input(adapter=reader, schema=schema, sources=reader.sources())
 ```
+
+`source_column` names the column that says which recording a row belongs to. **Without it, the whole dataset counts as one recording**, so you can't split it into training and test data.
 
 For robot datasets in the **LeRobot** format (versions 2 and 3), one command writes the whole settings file. It reads only the dataset's description, and refuses datasets it can't handle:
 

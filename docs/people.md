@@ -489,7 +489,7 @@ except Exception as problem:
 quality gates failed: min_sources
 ```
 
-We asked for at least 30 recordings and there are only 25. **`.output()` doesn't check rules**, so call `.review()` before you save. To check a folder you already saved, put the rules in a file and run `kur-check people_data --policy rules.json`.
+We asked for at least 30 recordings and there are only 25. **`.output()` doesn't check rules**, so call `.review()` before you save. (If you ask for hours, [it works a little differently](options.md#rules-for-the-result).) To check a folder you already saved, put the rules in a file and run `kur-check people_data --policy rules.json`.
 
 ### Save the labels too
 

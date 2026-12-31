@@ -11,7 +11,7 @@ Find part of your message here. When Kuration skips recordings, add `.options(on
 | `mixed source kinds` | One `input()` got several kinds of files | Use one kind at a time |
 | `rows are not ordered by` | The rows aren't in time order | Sort by the time column first |
 | `duplicate row for entity` | Two rows have the same time | Remove the copies. If they are different people or objects, name that column with `entity=` |
-| `mixes types` | A column has both numbers and text | Say which it is: `kinds={"column": "categorical"}` for text, or `"scalar"` for numbers |
+| `mixes types` | A column has both numbers and text | For a number column, replace blank cells and words with `nan`. For labels, use `kinds={"column": "categorical"}` |
 | `is all-None in the sample` | The column is empty in the first 200 rows | Look at more rows: `input(..., sample=5000)` |
 | `cannot provide bounded-memory streaming` | `streaming=True` doesn't work with NPZ | Use HDF5 or Zarr |
 
@@ -64,6 +64,6 @@ Find part of your message here. When Kuration skips recordings, add `.options(on
 ## No message, but something is wrong
 
 - **Every speed is 0.** With your own reader, mark the position in its schema. See [Walkthrough 3](counter-strike.md#common-problems_1).
-- **The times are gone.** Conversion removes them. See [Walkthrough 1](electricity.md#common-problems).
+- **The times are gone.** Conversion removes them. See [Walkthrough 1](electricity.md#common-problems_1).
 - **Recordings are missing.** Broken ones are skipped and listed in `.collect().errors`. Ones shorter than a single window vanish without a message.
-- **A rule wasn't checked.** `.output()` ignores `.expect()`. Call `.review()` first.
+- **A rule wasn't checked.** `.output()` ignores `.expect()`. Call `.review()` first. With `hours=`, see [Rules for the result](options.md#rules-for-the-result).

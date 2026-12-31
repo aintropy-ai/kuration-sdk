@@ -71,6 +71,7 @@ This records the camera for 60 seconds to a video file, then reads the file. It 
 - **To keep the video,** add `record_to="recordings"`. Otherwise it is deleted when Python closes.
 - **For several cameras at once,** give a list: `input([camera_1, camera_2], duration=60)`.
 - **To record without choosing anything,** use `record_stream("rtsp://camera/stream", "door.mp4", duration=60)`.
+- `record_stream()` also takes `transport="udp"`, which has less delay, and `timeout=10`, the seconds to wait for the camera.
 - Sound isn't recorded.
 - If a camera stops partway, you keep what was recorded, with a warning. If it never answers, you get an error.
 - If a password in the link has a special character, write it as a code: `@` is `%40`, `#` is `%23` and `/` is `%2F`.

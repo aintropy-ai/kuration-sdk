@@ -362,7 +362,7 @@ Other ways to pick:
 |---|---|
 | The days with the highest swing | `.sample("top-k", n=60, weights={"swing": 1.0})` |
 | Random days, but favor high swing. Add `.options(seed=7)` to get the same days every time | `.sample("weighted", n=60, weights={"swing": 1.0})` |
-| Drop days unlike all the others | `.filter("anomaly")`, after `.bin()` |
+| Drop days unlike all the others | `.filter("anomaly")`, after `.bin()`. Needs `kuration-sdk[methods]` |
 
 ### See what changed
 
@@ -476,6 +476,8 @@ print("folder made:", Path("not_written").exists())
 folder made: False
 ```
 
+`even.explain()` describes the whole job and lists warnings, such as how broken recordings are handled.
+
 ### Files of equal length
 
 If your windows don't divide evenly by `shard_length`, the last file is shorter. Choose what happens with `short_policy=`:
@@ -503,7 +505,15 @@ To see how two saved datasets differ, run `kur-diff first_folder second_folder`.
 
 **The folder already exists.** Kuration won't write over an earlier run. Use a new folder, or pass `force=True` to replace the old one.
 
-**The measurements are missing.** `load` and `swing` decide which days are kept. They aren't saved unless you ask, by listing what to save: `modalities={"load": {"dtype": "float32", "shape": [], "source": "segment:load"}}`.
+**The measurements are missing.** `load` and `swing` decide which days are kept. They aren't saved unless you ask with `modalities=`. **It saves only what you list**, so list the columns you want too:
+
+```py
+number = {"dtype": "float32", "shape": []}
+even.output("with_load", shard_length=24, modalities={
+    "OT": {**number, "source": "field:OT"},
+    "load": {**number, "source": "segment:load"},
+})
+```
 
 **The times are missing.** Data files hold evenly spaced rows without times. The sample rate is in `config.json`.
 

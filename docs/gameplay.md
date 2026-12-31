@@ -53,7 +53,7 @@ Which way the picture should move, as `expected_sign`:
 | Works on | Data you are choosing from | **Only a dataset you already saved** |
 | Gives you | A number of mismatches per window, so you can reject some | A verdict for each recording |
 
-[Walkthrough 3](counter-strike.md#4-rejected-footage) shows the first. For the second, open the saved dataset and give the names of the two columns:
+[Walkthrough 3](counter-strike.md#4-rejected-footage) shows the first. For the second, open the saved dataset and give the names of the two columns. This example uses `rule` and the `match_data` folder from Walkthrough 3:
 
 ```py
 import kuration.gameplay
@@ -75,7 +75,17 @@ print(result["passed"], result["summary"])
 
 In your rule, `min` and `max` are sizes, so they are never negative. `expected_sign` gives the direction.
 
-If you leave out `baselines=` and give only `controls=`, Kuration works out what is normal from your own data. If you have good recordings to compare with, `load_baselines_from_reference()` makes a rule from their measurements.
+If you leave out `baselines=` and give only `controls=`, Kuration works out what is normal from your own data. That needs at least 3 recordings, and it can't spot a fault that all of them share. If you have good recordings to compare with, `load_baselines_from_reference()` makes a rule from their measurements.
+
+To run the same check from the command line, you need two small files:
+
+- `rule.json` holds the rule: `{"anomaly_type": "action_state", "baselines": {...}}`
+- `names.json` holds the column names: `{"frames": "frame", "actions": "action"}`
+
+```text
+kur-check match_data --analyzer aintropy/action-state-consistency \
+    --analyzer-config rule.json --analyzer-options names.json
+```
 
 ## Camera path
 
@@ -97,10 +107,10 @@ clips = path.window(32, stride=16).slam_quality().slam_motion_diversity()
 | `require_gpu` | Refuse to run without a graphics card |
 | `join_video` | Also attach the video, so you can save its frames |
 
-- **Check first** with `gameplay.preflight_slam({"match": "match.mp4"}, "camera_path").render()`. It says what is missing and how to fix it.
+- **Check first** before you start. It says what is missing and how to fix it: `gameplay.preflight_slam({"match": "match.mp4"}, "camera_path", runner_options={"depth_model": "da3-base"}).render()`.
 - **Use a path again** without the model: `gameplay.input_slam("camera_path/manifest.json")`.
-- **Try it without a model:** `kur-slam demo` runs on made-up data.
-- `.slam_quality()` scores each window for lost tracking and sudden jumps, and can drop the bad ones. It needs a `tracking_confidence` column from 0 to 1.
+- **Try it without a model:** `kur-slam demo --out demo` runs on made-up data.
+- `.slam_quality()` scores each window for lost tracking and sudden jumps, as `slam_quality_score`, from 0 to 1. `.slam_quality(min_score=0.6)` drops the ones below 0.6. It needs a `tracking_confidence` column from 0 to 1.
 - **From the command line:** `kur-slam run --video match=match.mp4 --out work --depth-model da3-base`.
 
 `.slam_motion_diversity(axis=..., bins=8)` picks windows evenly by one of these:
@@ -156,7 +166,7 @@ The flagged moments are in `walls.metadata["gameplay"]["directional_collision"][
 
 ### What kind of collision: `.collision()`
 
-It tells a head-on hit from a slide along a wall. For each window you get `collision_count`, `head_on_count`, `angled_count`, several slide counts, `max_anomaly_score` and `min_dist_to_wall_hu` (-1 if there is no wall nearby).
+It tells a head-on hit from a slide along a wall. For each window you get `collision_count`, `head_on_count`, `angled_count`, several slide counts, `max_anomaly_score` and `min_dist_to_wall_hu` (-1 if no collision was found).
 
 It needs `map_for_source`, `map_registry` and `dist_path`, a file describing normal movement. **Kuration has no tool to make that file.**
 

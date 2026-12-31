@@ -7,10 +7,10 @@ If Kuration doesn't have what you need, write a small piece of Python and regist
 | A set of steps you often repeat | `@register_operator(name)` | A function that takes a job and returns a job |
 | A measurement | `@register_metric(name)` | A function that takes a window and returns a number |
 | A score that needs all windows at once | `register_scorer(name, Class)` | `score(self, segments, ctx)`, returning one number per window |
-| An AI model's result as a measurement | `register_batch_transform(name, ...)` | A function that handles many windows together. Use it with `.transform(name)` |
+| An AI model's result as a measurement | `register_batch_transform(name, function, inputs=("field:OT",), outputs=("score",))` | `f(batch, ctx)`, returning `{"score": one number per window}`. Use it with `.transform(name)` |
 | A way to choose | `register_method(name, function)` | `f(segments, features, *, seed=0, workers=1, **options)`, returning one number per window. The highest are picked first |
 | A way to drop windows | `register_filter(name, function)` | The same inputs, returning the windows to keep |
-| A check over a whole dataset | `register_analyzer(name, Class)` | `add_batch(batch, ctx)`, then `summary()`. Run it with `.analyze(name)` |
+| A check over a whole dataset | `register_analyzer(name, Class, inputs=("field:OT",))` | `add_batch(batch, ctx)`, then `summary()`. Run it with `.analyze(name)`. For `kur-check`, also write `check_dataset(self, dataset, **options)`, returning `{"passed": True}` or `{"passed": False}` |
 | A reader for a file format | `register_adapter(name, Class)` | A class with `ticks(path)`, as in [Walkthrough 3](counter-strike.md#2-conversion) |
 | A new kind of saved file | `register_container(name, extension=, writer=, reader=)` | One function to write it and one to read it |
 | Something new in the saved files | `register_encoder(name, Class)` | `timestep(record, ctx)` or `encode_batch(records, ctx)` |
@@ -124,7 +124,7 @@ Run `kur-plugin-check acme_kuration.operators` first. It wants each add-on to ha
 
 **Two add-ons have the same short name.** Use the long one: `acme/lively-days` is also `.acme__lively_days()`.
 
-**With `workers=` above 1, every recording is skipped.** Put your add-on in its own file and import it, instead of writing it in the script you run.
+**With `workers=` above 1, you get `BrokenProcessPool`.** Register your add-on above the `if __name__ == "__main__":` line, or in its own file that you import.
 
 !!! warning "Add-ons are ordinary Python code"
     They can do anything your own programs can. Install only those you trust.

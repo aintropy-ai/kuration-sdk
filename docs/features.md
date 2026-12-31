@@ -74,7 +74,7 @@ Kuration cuts each recording into short pieces called windows with `.window()`, 
 | Highest first | Keeps the windows with the highest scores | `.sample("top-k")` | 1 |
 | Even spread | Picks equally from low, middle and high values | `.bin()`, `.sample("equal")`, `.balanced_selector()` | 1, 2 |
 | Random, with a preference | Picks at random, but favors higher scores | `.sample("weighted")` | 2 |
-| Rare events | Favors windows where a number column, such as an alarm, is often not zero | `.rare_event_coverage()` | 2 |
+| Rare events | Favors windows where a number column, such as an alarm, is often not zero | `.rare_event_coverage()` | Options |
 | Keep every label | Tries to give every label, such as "falling", a minimum share | `.tag(min_frac=...)` | 2 |
 | Variety | Avoids keeping many windows that are alike | `.diverse_subset()` | 2 |
 | Unusual, or typical | Picks windows unlike the others, or most like them | `.sample("rare")`, `.sample("typical")` | Options |
