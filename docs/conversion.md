@@ -15,7 +15,7 @@ There are two ways to convert:
 |---|---|---|---|
 | CSV (`.csv`) | Yes | Yes | None |
 | JSON Lines (`.jsonl`) | Yes | Yes | None |
-| JSON (`.json`) | Yes | No, see [issue 143](https://github.com/aintropy-ai/kuration-sdk/issues/143) | None |
+| JSON (`.json`) | Yes | No | None |
 | Parquet (`.parquet`) | Yes | Yes | `kuration-sdk[parquet]` |
 | NumPy (`.npz`) | Yes | Yes | None |
 | HDF5 (`.h5`, `.hdf5`) | Yes | Yes | `kuration-sdk[array]` |
