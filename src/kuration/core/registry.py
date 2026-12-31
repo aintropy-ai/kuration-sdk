@@ -480,7 +480,8 @@ def validate_parameters(descriptor: ComponentDescriptor, params: dict) -> None:
 
     The core intentionally avoids a mandatory ``jsonschema`` dependency, but plugin contracts
     still need nested objects and arrays to fail during preflight rather than inside execution.
-    Supported keywords are documented in ``docs/customization.md``.
+    Supported keywords are documented in the earlier customization page:
+    https://github.com/aintropy-ai/kuration-sdk/blob/ff40606/docs/customization.md
     """
     if not isinstance(params, dict):
         raise ValueError(f"{descriptor.kind} {descriptor.name!r}: parameters must be an object")

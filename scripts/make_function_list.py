@@ -152,7 +152,9 @@ def page() -> str:
               item["description"].replace("|", "\\|"))
              for item in list_components("operator")]
     public = {name: getattr(kuration, name) for name in kuration.__all__ if name != "__version__"}
-    row = lambda name: (name, settings(public[name]) if callable(public[name]) else "",  # noqa: E731
+    # Some names stand for a type of value. Python versions disagree on what settings those have.
+    takes = lambda thing: inspect.isclass(thing) or inspect.isroutine(thing)  # noqa: E731
+    row = lambda name: (name, settings(public[name]) if takes(public[name]) else "",  # noqa: E731
                         first_line(public[name]) if callable(public[name]) else "")
     others = sorted((name for name in public if name not in EVERYDAY), key=str.lower)
     return with_index(f"""# Function list

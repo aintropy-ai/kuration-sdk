@@ -498,7 +498,8 @@ class ActionStateAnomalyScorer:
 
     Reducing this per-segment score back up to a clip-level verdict (matching the old
     Analyzer's ``consistent``/``inconsistent``/``inconclusive`` per source_id) is not yet a
-    built-in capability -- see docs/architecture.md's extension-points notes. For now, use
+    built-in capability -- see the extension-points notes in the earlier architecture page:
+    https://github.com/aintropy-ai/kuration-sdk/blob/ff40606/docs/architecture.md. For now, use
     this scorer's output directly with ``.filter()``/``.bin()``/``.sample()`` per window, or
     construct :class:`ActionStateConsistencyChecker` directly (via
     :func:`action_state_consistency`) for the clip-level report.
