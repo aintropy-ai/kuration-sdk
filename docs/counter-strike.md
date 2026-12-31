@@ -10,6 +10,8 @@ This walkthrough adds video, position and speed, and a file format Kuration does
 pip install "kuration-sdk[hf,video,pixel-shift]"
 ```
 
+The names in brackets are optional parts: `hf` reads from Hugging Face, `video` works with video files, and `pixel-shift` adds the `.pixel_shift()` check used later on this page.
+
 ## 1. Sources
 
 ### What happens
@@ -44,6 +46,8 @@ print(round(Path("match.npy").stat().st_size / 1_000_000), "MB")
 ```text
 128 MB
 ```
+
+`fsspec` opens the `.zip` archive on Hugging Face without downloading all of it. The code copies only `dm_july2021_expert_1.npy` to `match.npy` on your computer and prints its size.
 
 ### Common problems
 
@@ -338,6 +342,8 @@ print(f"{worst.start_idx // 16}-{worst.end_idx // 16} s: "
 0-7 s: 1 mismatch
 ```
 
+`.score(...)` compares how far the picture moved with your `rule`, and counts the mismatches in each clip. `top-k` with `n=1` then picks the clip with the most mismatches.
+
 The check found a real mismatch. The player pushed the mouse up, but the picture moved *up* by 1 pixel when it should have moved down. They had fired a shot one frame earlier, so the gun's kick is a likely cause.
 
 ![The mouse was pushed up. The picture should have moved down, but it moved up by 1 pixel.](pictures/counter-strike-mismatch.svg)
@@ -380,7 +386,7 @@ print(dict(saved["results"]))
 {'shards': 10, 'selected': 10, 'segments_total': 31, 'sources_skipped': 0, 'n_train': 1, 'n_test': 0}
 ```
 
-`modalities=` lists what to save. For each one, give its number type, its shape and where it comes from. A frame's shape is height, width and 3 colors.
+`modalities=` lists what to save. For each one, give its number type, its shape, and where it comes from: `media:frame` pulls the video frames, while `field:` pulls a data column. A frame's shape is height, width, and 3 colors.
 
 Open one of the saved files:
 
@@ -481,7 +487,7 @@ for start in sorted(turned, key=turned.get):
 48-50 s: camera turned 234 degrees in total
 ```
 
-You get one clip from each group, from the steadiest camera to the busiest.
+`direction()` turns the player's two view angles into the direction the camera points, as three numbers. `.slam_motion_diversity()` measures how many degrees the camera turned in each 2-second clip (`slam_turn_degrees`) and splits them into four groups. `.sample("equal", n=4)` then picks one clip from each group, from the steadiest camera to the busiest.
 
 ### Walls
 
@@ -503,7 +509,7 @@ walls = (
 )
 ```
 
-`TeaPearceDust2Adapter` is a ready-made reader for this dataset's position data. This feature needs `kuration-sdk[collision]`.
+`TeaPearceDust2Adapter` is a ready-made reader for this dataset's position data. `.window(128, stride=128)` cuts the recording into clips of 128 frames that don't overlap, and `.collision_directional()` looks for moments when the player pushes against a wall. It uses the map file and the acceleration file. This feature needs `kuration-sdk[collision]`.
 
 ## About the data
 

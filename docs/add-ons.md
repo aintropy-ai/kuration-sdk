@@ -1,6 +1,6 @@
 # Write your own add-ons
 
-If Kuration doesn't have what you need, write a small piece of Python and register it under a name. You can then use it like a built-in part.
+If Kuration doesn't have what you need, write a small piece of Python and register it under a name. You can then use it like a built-in part. In the table, `segments` means a list of windows.
 
 | You want | Register it with | You write |
 |---|---|---|
@@ -15,8 +15,6 @@ If Kuration doesn't have what you need, write a small piece of Python and regist
 | A new kind of saved file | `register_container(name, extension=, writer=, reader=)` | One function to write it and one to read it |
 | Something new in the saved files | `register_encoder(name, Class)` | `timestep(record, ctx)` or `encode_batch(records, ctx)` |
 | Something to do after saving | `@register_publish_hook(name)` | A function that takes the finished save |
-
-A window is called a `Segment` in the code.
 
 ## Examples
 
@@ -56,7 +54,7 @@ print(len(kept), "days kept")
 146 days kept
 ```
 
-That is the same 146 days as in [Walkthrough 1](electricity.md). `parameters=` lists the settings your add-on takes. A setting that isn't listed is refused.
+That is the same 146 days as in [Walkthrough 1](electricity.md). `parameters=` lists the settings your add-on takes. `"additionalProperties": False` makes Kuration refuse any setting that isn't listed.
 
 ### A measurement
 
@@ -80,6 +78,8 @@ print(hot.selected[0].features)
 ```text
 {'mine/hottest-hour': 46.00699996948242}
 ```
+
+This finds the highest `OT` value in each day, ignoring missing values. Then it picks the day with the highest one.
 
 ### Something to do after saving
 
@@ -112,9 +112,9 @@ Tell Python where your add-ons are, in your package's `pyproject.toml`:
 acme = "acme_kuration.operators"
 ```
 
-Anyone who installs your package can then use them. **We haven't tested building such a package.**
+Anyone who installs your package can then use your add-ons. Kuration loads them when it needs them. **We haven't tested building such a package.**
 
-Run `kur-plugin-check acme_kuration.operators` first. It wants each add-on to have a name like `acme/thing`, a `description`, `package`, `version` and `install_hint`, and `parameters` with `"additionalProperties": False`.
+Run `kur-plugin-check acme_kuration.operators` first. It checks that each add-on has a name like `acme/thing`, plus `description`, `package`, `version`, and `install_hint`. It also checks that `parameters` includes `"additionalProperties": False`.
 
 ## Common problems
 

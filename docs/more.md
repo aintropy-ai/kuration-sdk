@@ -50,7 +50,7 @@ print(again["results"]["shards"], "files saved")
 726 files saved
 ```
 
-`hours=` saves whole recordings, unless you add `span_seconds=`. This table is a single recording, so all of it is saved: 725 full days and one part day.
+The first `.output()` saves everything, so here the second one has nothing left to make. `hours=` saves whole recordings, unless you add `span_seconds=`. This table is a single recording, so all of it is saved: 725 full days and one part day.
 
 You can only continue the same job. If you change a setting, Kuration refuses. Use a new folder instead.
 

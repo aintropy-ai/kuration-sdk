@@ -69,6 +69,8 @@ result = checked.metadata["gameplay"]["action_state_consistency"]["result"]
 print(result["passed"], result["summary"])
 ```
 
+Each recording gets one of these verdicts:
+
 - **Consistent:** at least one press was checked, and all were fine.
 - **Inconsistent:** at least one press broke your rule.
 - **Inconclusive:** there was nothing to check.
@@ -101,6 +103,8 @@ path = gameplay.slam_reconstruct({"match": "match.mp4"}, "camera_path",
 clips = path.window(32, stride=16).slam_quality().slam_motion_diversity()
 ```
 
+This works out the camera path in `match.mp4` and saves it in `camera_path`. It then cuts the path into windows of 32 rows, with a new one starting every 16 rows. It scores how well the camera was tracked in each window, and groups the windows by how far the camera moved. Nothing is chosen yet. To pick evenly from the groups, add `.sample("equal", n=...)`.
+
 | Setting | Meaning |
 |---|---|
 | `depth_model` | `"da3-base"`, `"da3-large"`, or the full name of a model on Hugging Face |
@@ -115,7 +119,7 @@ clips = path.window(32, stride=16).slam_quality().slam_motion_diversity()
 - `.slam_quality()` scores each window for lost tracking and sudden jumps, as `slam_quality_score`, from 0 to 1. `.slam_quality(min_score=0.6)` drops the ones below 0.6. It needs a `tracking_confidence` column from 0 to 1.
 - **From the command line:** `kur-slam run --video match=match.mp4 --out work --depth-model da3-base`.
 
-`.slam_motion_diversity(axis=..., bins=8)` picks windows evenly by one of these:
+`.slam_motion_diversity(axis=..., bins=8)` sorts windows into equal groups by one of these. Add `.sample("equal", n=...)` to pick from them:
 
 | `axis` | Meaning |
 |---|---|
@@ -131,7 +135,7 @@ If you already have a camera path, as in [Walkthrough 3](counter-strike.md#camer
 
 **Videos of the same place** should all go in training or all in testing. Otherwise your test isn't fair.
 
-`gameplay.compare_videos(left, right)` plays two videos side by side in a notebook. `gameplay.curate_point_cloud()` thins out a 3D point cloud. **We haven't run either.**
+`gameplay.compare_videos(left, right)` plays two videos side by side in a notebook. `gameplay.curate_point_cloud()` thins out a point cloud, which is a set of points in 3D. **We haven't run either.**
 
 ## Wall collisions
 
@@ -162,9 +166,9 @@ models = fit_ramp_models([(run["btn_mask"], run["velocity"], run["hp"], run["wea
 save_ramp_models(models, "ramp_models.json")
 ```
 
-Expect to need a lot of recordings. Where there aren't enough, Kuration assumes a normal top speed of 215.
+This loads each file in `recordings`, works out how fast a player normally speeds up with each weapon, and saves that to `ramp_models.json`. Expect to need a lot of recordings. Where there aren't enough, Kuration assumes a normal top speed of 215.
 
-The flagged moments are in `walls.metadata["gameplay"]["directional_collision"]["result"]["summary"]["flagged_ticks"]`.
+After you run `.collision_directional()` and store the result in `walls`, the flagged moments are in `walls.metadata["gameplay"]["directional_collision"]["result"]["summary"]["flagged_ticks"]`.
 
 ### What kind of collision: `.collision()`
 

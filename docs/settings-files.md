@@ -47,6 +47,8 @@ kur-validate job.json --check-sources
 OK: kind=curate  schema=power  sources=1✓ (exist + column maps)
 ```
 
+`OK` confirms the settings file is valid, `power.csv` exists, and its columns match.
+
 ```bash
 kur-curate job.json --quiet
 ```

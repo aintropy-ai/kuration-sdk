@@ -40,7 +40,7 @@ Each step gives you a **new** job and leaves the old one unchanged. `days.filter
 |---|---|
 | `reduce` | How to turn the window into one number. See the next table |
 | `of` | Which column. For one part of a position, name the `entity=` column, the position and the part: `"player.position.x"`. With no `entity=` column, start with `entity` |
-| `map` | What to do to each value first: `"speed"`, `"angle_delta"`, `"delta"`, `"abs"` or `"bit:NAME"` |
+| `map` | What to do to each value first. `"delta"` is the change from the row before, and can be negative. `"angle_delta"` is how far an angle turned since the row before, going the short way around. It is never negative, so left and right turns don't cancel out. `"speed"` is how fast a position moves. `"abs"` removes minus signs. `"bit:NAME"` is whether one button is pressed |
 | `filter` | Measure only some rows. For numbers, use `>`, `>=`, `<`, `<=` or `==`, such as `"HUFL>10"`. For text, use `"activity==walking"`. For a button, use `"buttons:bit:forward"` |
 | `scope` | `"pooled"` mixes all people or objects together. `"per_entity_mean"` measures each one, then takes the average |
 
@@ -60,7 +60,7 @@ Each step gives you a **new** job and leaves the old one unchanged. `days.filter
 
 Text columns work only with `"count"`, `"nunique"` and `"entropy"`.
 
-**Ignore impossible jumps.** Write `.as_position("position", dims=["x", "y"], max_rate=400)`, or add `"max_rate": 400` to a position in your own schema. `map="speed"` then ignores any step faster than that.
+**Ignore impossible jumps.** Write `.as_position("position", dims=["x", "y"], max_rate=400)`, or add `"max_rate": 400` to a position in your own schema (the description of your columns). `map="speed"` then ignores any step faster than that.
 
 **Surprising results.** `.action_residual(obs="position", action="action")` gives each window a score for how unusual the outcome of an action was, compared with similar moments elsewhere. It needs `kuration-sdk[methods]`.
 
@@ -70,7 +70,7 @@ Text columns work only with `"count"`, `"nunique"` and `"entropy"`.
 
 | Part | What you get |
 |---|---|
-| `window.numeric_field("OT")` | The numbers, as rows × people or objects. Missing readings are `NaN` |
+| `window.numeric_field("OT")` | The numbers, as rows × people or objects. Missing readings are `NaN` ("not a number") |
 | `window.categorical_field("activity")` | Text, as a list of codes and the names they stand for. Missing is -1 |
 | `window.valid` | Which readings exist |
 | `window.T` | The number of rows |
@@ -114,7 +114,7 @@ If you leave out the method, Kuration uses `"equal"` when there is a `.bin()`, a
 
 | Setting | Works with | Meaning | Normally |
 |---|---|---|---|
-| `normalize` | `weights=` | How to put measurements on the same scale: `"quantile"` (by rank), `"minmax"` or `"zscore"` | `"quantile"` |
+| `normalize` | `weights=` | How to put measurements on the same scale: `"quantile"` uses the rank, `"minmax"` runs from 0 for the lowest to 1 for the highest, and `"zscore"` is how far a value is from the average | `"quantile"` |
 | `feature_normalize` | `feature_space=` | The same, for comparing windows: `"zscore"`, `"quantile"` or `"none"` | `"zscore"`, or `"quantile"` for `"dsir"` |
 | `clusters` | `"cluster-balanced"`, `"k-center"`, `"facility-location"` | How many sets of similar windows to make | 2048, or fewer if there aren't that many windows |
 | `knn_k` | `"rare"`, `"typical"` | How many neighbors to compare each window with | 10 |
@@ -137,11 +137,11 @@ Both also take `feature_space=[...]` and `normalize=`. With `per_group=True`, wi
 
 ## Shortcuts
 
-| Shortcut | Settings |
-|---|---|
-| `.balanced_selector()` | `feature="motion"`, `of="z"`, `kind="std"`, `bins=8`, `count=100` |
-| `.rare_event_coverage()` | `of="alarm"`, `feature="event_rate"`, `count=100`, `weight=1.0` |
-| `.diverse_subset()` | `features=[...]`, `count=100`, `n_clusters=32`, `dedup_threshold=None` |
+| Shortcut | What it does | Settings |
+|---|---|---|
+| `.balanced_selector()` | Measures one column, then picks evenly from low to high | `feature="motion"`, `of="z"`, `kind="std"`, `bins=8`, `count=100` |
+| `.rare_event_coverage()` | Picks at random, favoring windows where the event happens more | `of="alarm"`, `feature="event_rate"`, `count=100`, `weight=1.0` |
+| `.diverse_subset()` | Sorts windows into sets of similar ones, then picks evenly from the sets | `features=[...]`, `count=100`, `n_clusters=32`, `dedup_threshold=None` |
 
 `.rare_event_coverage()` needs a column of numbers. If your alarm column says `True` and `False`, load it with `input(..., kinds={"alarm": "scalar"})`.
 
@@ -176,6 +176,8 @@ print(days.check(min_sources=5).render())
 quality gates: FAIL
 FAIL min_sources: source count is 1; minimum is 5
 ```
+
+It fails because `days` has only one recording.
 
 `.check()` looks at a small sample of the input, not at the windows you chose.
 
@@ -246,6 +248,8 @@ print(len(again.sources), "saved days to choose from")
 40 saved days to choose from
 ```
 
+A negative weight picks the lowest values, so `calm` holds the 20 days with the smallest `swing`.
+
 `inspect_dataset(folder)` and `compare_datasets(a, b)` do the same as `kur-inspect` and `kur-diff`, from Python.
 
 ## Charts and examples
@@ -263,6 +267,8 @@ for kind, found in examples["groups"].items():
 selected 2016-12-05 00:00:00 5.6
 rejected 2017-04-24 00:00:00 3.1
 ```
+
+Each line shows the group, the window's start time, and its rounded `swing` value.
 
 - `.examples()` shows real windows from both sides. `compare=` can also be `"strongest-vs-weakest"`.
 - `.plot(metric="swing")` draws a chart. It needs `kuration-sdk[stats]`.

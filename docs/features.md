@@ -80,7 +80,7 @@ Kuration cuts each recording into short pieces called windows with `.window()`, 
 | Unusual, or typical | Picks windows unlike the others, or most like them | `.sample("rare")`, `.sample("typical")` | Options |
 | By similarity | Picks windows that cover every kind there is | `.sample("k-center")`, `"facility-location"`, `"cluster-balanced"` | Options |
 | Limit one group | Stops one person or recording from filling the result | `.group()` with `group_cap=` | Options |
-| The same picks every time | Repeats a random choice | `.options(seed=7)` | 1 |
+| The same picks every time | Random picks are the same on every run. Change the seed for a different set | `.options(seed=7)` | 1 |
 | Remove near-copies | Drops windows that are almost the same | `.filter("dedup")` | 2 |
 | Remove oddities | Drops windows that look unlike the rest | `.filter("anomaly")` | 1 |
 | A number of windows | Stops at a count | `.sample(n=...)` | 1 |
@@ -123,11 +123,11 @@ The first three were built for Counter-Strike recordings. **We haven't run the w
 | Key presses match the picture | Counts moments when the picture doesn't move the way the key press should make it move | `.score()` | 3 |
 | The same check on a saved dataset | Gives each recording a verdict | `.action_state_consistency()` | Game |
 | Wall collisions | Finds when the player runs into a wall. Needs the game's map file | `.collision_directional()`, `.collision()` | Game |
-| Variety of camera movement | Picks clips evenly from steady to busy | `.slam_motion_diversity()` | 3 |
+| Variety of camera movement | Groups clips from steady to busy, so you can pick evenly | `.slam_motion_diversity()` | 3 |
 | Camera path | Works out where the camera went, using only the video. Needs an AI model download | `slam_reconstruct()`, `kur-slam` | Game |
 | Camera path quality | Finds clips where the camera's path was lost or jumps | `.slam_quality()` | Game |
 | Two videos side by side | Plays them together in a notebook | `compare_videos()` | Game |
-| Thin out a 3D point cloud | Keeps fewer points | `curate_point_cloud()` | Game |
+| Thin out a point cloud | Keeps fewer points from a set of points in 3D | `curate_point_cloud()` | Game |
 
 ## Run bigger jobs
 
@@ -137,7 +137,7 @@ The first three were built for Counter-Strike recordings. **We haven't run the w
 | Settings file for a robot dataset | Prepares a job for a LeRobot dataset on Hugging Face | `kur-hub-export` | Sources |
 | Update an old settings file | Rewrites it for this version | `kur-migrate` | Files |
 | Several workers | Uses more of your computer, or many computers through a tool called Ray | `.options(workers=...)`, `.options(executor="ray")` | More |
-| Continue after a stop | Picks up a stopped run where it left off. For jobs that ask for hours | `.options(resume=True)`, `kur-checkpoint` | More |
+| Continue after a stop | Picks up a stopped run where it left off. Only for jobs that pick a number of hours | `.options(resume=True)`, `kur-checkpoint` | More |
 | Recordings too big for memory | Reads them a little at a time | `.options(streaming=True)` | More |
 | Broken recordings | Skips them, or stops at the first one | `.options(on_error=...)`, `mode="strict"` | 2, Options |
 | Your own add-ons | Adds your own steps, readers and measurements for others to reuse | `register_operator`, `kur-plugin-check` | Add-ons |

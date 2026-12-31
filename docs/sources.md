@@ -71,9 +71,9 @@ Kuration looks at the first 200 rows and works out what each column is:
 - **A list of numbers in one cell** becomes one column with several parts.
 - **The time column** is one named `t`, `time`, `timestamp`, `ts`, `step`, `frame` or `tick`.
 - **The column that tells people or objects apart** is one named `entity`, `entity_id`, `id`, `agent`, `player`, `device` or `object`.
-- **The sample rate** comes from the usual gap between times, if the times are numbers.
+- **The sample rate** (how many rows there are per second) comes from the usual gap between times, if the times are numbers.
 
-If it guesses wrong, tell it:
+If it guesses wrong, pass these settings to `input()`:
 
 | Setting | Example |
 |---|---|
@@ -83,13 +83,13 @@ If it guesses wrong, tell it:
 | `kinds` | `kinds={"zone": "categorical"}` treats a number column as labels. `"scalar"` treats `True` and `False` as numbers |
 | `sample` | `sample=5000` looks at more rows |
 
-Each file is one recording. That is also true for a folder of Parquet files, unless you add `source_per="dataset"`.
+Each file is one recording. That is also true for a folder of Parquet files, unless you add `source_per="dataset"` to treat the whole folder as one recording.
 
 From Python, pass a list of rows, a dictionary of columns or a pandas table. For several recordings, name each one: `input({"run1": rows, "run2": more_rows})`.
 
 ## Hugging Face datasets
 
-`hf://` links open one file at a time. To open a whole dataset by name, use `HuggingFaceAdapter`. You must say what its columns mean. **We haven't run this example:**
+`hf://` links open one file at a time. To open a whole dataset by name, use `HuggingFaceAdapter`. You must describe its columns first, and Kuration calls that description a schema. **We haven't run this example:**
 
 ```py
 from kuration import HuggingFaceAdapter, SchemaSpec, input
@@ -102,16 +102,16 @@ reader = HuggingFaceAdapter(schema, dataset="owner/name", split="train",
 robot = input(adapter=reader, schema=schema, sources=reader.sources())
 ```
 
-`source_column` names the column that says which recording a row belongs to. **Without it, the whole dataset counts as one recording**, so you can't split it into training and test data.
+`sample_hz` is how many rows there are per second. `kind: "scalar"` means a column of plain numbers. `source_column` names the column that says which recording a row belongs to. **Without it, the whole dataset counts as one recording**, so you can't split it into training and test data.
 
-For robot datasets in the **LeRobot** format (versions 2 and 3), one command writes the whole settings file. It reads only the dataset's description, and refuses datasets it can't handle:
+For robot datasets in the **LeRobot** format (versions 2 and 3), `kur-hub-export` writes the whole settings file, and `kur-curate` runs it. `kur-hub-export` reads only the dataset's description, and refuses datasets it can't handle:
 
 ```text
 kur-hub-export owner/name --out request
 kur-curate request/job.json
 ```
 
-Neither has been tested for these docs. For datasets that need permission, set `HF_TOKEN` to your Hugging Face access key first.
+**We haven't tested either command for these docs.** For datasets that need permission, set `HF_TOKEN` to your Hugging Face access key first.
 
 ## Common problems
 

@@ -70,6 +70,8 @@ recordings: 25
 columns: ['recording', 'date', 'x', 'y', 'z', 'activity']
 ```
 
+`.describe()` works out the columns from the first file, and expects the others to match.
+
 `A01.csv` is the first recording of person A. `x`, `y` and `z` say where the sensor was, and `z` is its height.
 
 ### Common problems
@@ -176,7 +178,7 @@ for activity, count in count_activities(everything).most_common():
   41  standing up from sitting
 ```
 
-A piece can contain two activities, such as `walking` and then `falling`, so the counts add up to more than the total.
+Kuration measures all 2,215 pieces, whatever `n` is, and `all_segments` holds every one. A piece can contain two activities, such as `walking` and then `falling`, so the counts add up to more than the total.
 
 Does `motion` make sense? Compare pieces that contain just one activity:
 
@@ -218,7 +220,7 @@ print(len(found), "pieces are more than half falling")
 28 pieces are more than half falling
 ```
 
-Kuration stores labels as number codes, and -1 means that sensor had no reading at that moment. `names` turns a code back into its label.
+Kuration stores labels as number codes. -1 means that sensor had no reading at that moment, so the function leaves those out. `names` turns a code back into its label.
 
 ### Common problems
 
@@ -354,6 +356,8 @@ most motion: average motion 0.35
 even motion: average motion 0.14
 ```
 
+The even mix has a lower average because it keeps low-motion pieces too.
+
 ### Recordings that can't be read
 
 By default, Kuration skips a broken recording and carries on. Here we break a copy of one file and cut another down to 20 rows:
@@ -445,7 +449,7 @@ test: ['A03', 'B01', 'C02', 'D03', 'E02']
 in both: set()
 ```
 
-Every person appears in both sets, but no recording does. To keep a whole *person* out of training, save all of that person's data as one file.
+`with_meta=True` also tells you which recording each file came from. Every person appears in both sets, but no recording does: `set()` means none. To keep a whole *person* out of training, save all of that person's data as one file.
 
 Kuration can check a saved dataset for this kind of leak:
 
@@ -541,6 +545,8 @@ kur-validate job.json
 ```text
 OK: kind=curate  schema=inferred  sources=25
 ```
+
+`OK` means the settings are valid and the file lists 25 recordings. It doesn't check that those recordings exist. Add `--check-sources` for that.
 
 Then run `kur-curate job.json`. It saves 2-second pieces, not whole recordings, because `kur-init` sets that up for you. The starting file doesn't know that falls matter to you, so open it and add your own rules. [Settings files](settings-files.md) explains every field. YAML files work too, with `kuration-sdk[yaml]` installed.
 

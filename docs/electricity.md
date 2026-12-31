@@ -10,7 +10,7 @@ This is the simplest walkthrough: one table, one row per hour. The code runs fro
 pip install "kuration-sdk[cloud,parquet,array]" aiohttp
 ```
 
-The names in brackets are optional parts. `cloud` reads web links, `parquet` reads Parquet files, and `array` reads HDF5 files.
+The names in brackets are optional parts. `cloud` reads web links, `parquet` reads Parquet files, and `array` reads HDF5 files. Web links also need `aiohttp`.
 
 ## 1. Sources
 
@@ -62,6 +62,8 @@ columns: ['HUFL', 'HULL', 'MUFL', 'MULL', 'LUFL', 'LULL', 'OT']
 2016-07-01 00:00:00
 {'HUFL': 5.8, 'HULL': 2.0, 'MUFL': 1.6, 'MULL': 0.5, 'LUFL': 4.2, 'LULL': 1.3, 'OT': 30.5}
 ```
+
+`.describe()` checks how many recordings Kuration found and lists their columns. `.head(1)` shows the first row, so you can check its time and values. For a CSV file, it still reads the whole file to do that.
 
 `.preview()` shows more, such as missing values. To stay quick, it reads only the first 10,000 rows of up to 3 recordings.
 
@@ -270,6 +272,8 @@ print({name: round(swing[name], 1) for name in ["mean", "min", "max"]})
 {'mean': 1.5, 'min': 0.0, 'max': 5.6}
 ```
 
+`.report()` summarizes each measurement across all 725 days.
+
 `.stats()` gives a longer summary, with every column and how its values are spread. Like `.preview()`, it looks at only the first 10,000 rows of each recording.
 
 To send someone a summary, save it as a web page: `days.stats().save("summary.html")`.
@@ -361,7 +365,7 @@ Other ways to pick:
 | What you want | What to write |
 |---|---|
 | The days with the highest swing | `.sample("top-k", n=60, weights={"swing": 1.0})` |
-| Random days, but favor high swing. Add `.options(seed=7)` to get the same days every time | `.sample("weighted", n=60, weights={"swing": 1.0})` |
+| Random days, but favor high swing. You get the same days every time. Add `.options(seed=7)` for a different set | `.sample("weighted", n=60, weights={"swing": 1.0})` |
 | Drop days unlike all the others | `.filter("anomaly")`, after `.bin()`. Needs `kuration-sdk[methods]` |
 
 ### See what changed
@@ -441,6 +445,8 @@ print(day["OT"].shape, day["OT"].dtype)
 (24,) float32
 ```
 
+`(24,)` means 24 hourly rows (one day), and `float32` means decimal numbers.
+
 Check the folder from the command line:
 
 ```bash
@@ -514,6 +520,8 @@ even.output("with_load", shard_length=24, modalities={
     "load": {**number, "source": "segment:load"},
 })
 ```
+
+Here `dtype` is the number type (`float32` for decimal numbers). `field:OT` pulls the `OT` column from your data, and `segment:load` saves the `load` measurement you calculated for each day.
 
 **The times are missing.** Data files hold evenly spaced rows without times. The sample rate is in `config.json`.
 
