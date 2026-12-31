@@ -1,5 +1,13 @@
 # Walkthrough 2: People
 
+**Index of this guide.** Each link opens another page. This page is in bold:
+
+- Start: [Guide home](index.md), [Features](features.md), [Sources and formats](sources.md)
+- Walkthroughs: [1. Electricity](electricity.md) (one table), **2. People** (many recordings), [3. Counter-Strike](counter-strike.md) (gameplay video)
+- Look something up: [Options](options.md), [Settings files and commands](settings-files.md), [Gameplay checks](gameplay.md), [Add-ons](add-ons.md), [Everything else](more.md), [Error messages](problems.md), [Function list](functions.md)
+
+---
+
 Five people wore four sensors each, on both ankles, the belt and the chest. They walked, sat, lay down and fell. Falls are what we care about most, and they are rare.
 
 **Goal:** a small dataset that still contains every activity, with some recordings set aside for testing.

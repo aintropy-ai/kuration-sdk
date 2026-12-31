@@ -1,5 +1,13 @@
 # Kuration SDK guide
 
+**Index of this guide.** Each link opens another page. This page is in bold:
+
+- Start: **Guide home**, [Features](features.md), [Sources and formats](sources.md)
+- Walkthroughs: [1. Electricity](electricity.md) (one table), [2. People](people.md) (many recordings), [3. Counter-Strike](counter-strike.md) (gameplay video)
+- Look something up: [Options](options.md), [Settings files and commands](settings-files.md), [Gameplay checks](gameplay.md), [Add-ons](add-ons.md), [Everything else](more.md), [Error messages](problems.md), [Function list](functions.md)
+
+---
+
 Kuration takes raw recordings, keeps the parts worth training on, and saves them as files a model can load.
 
 It works on anything recorded over time: sensor readings, positions, key presses and video.
@@ -16,10 +24,7 @@ Every walkthrough follows the same steps:
 
 ## Where to go
 
-- **[Features](features.md)** lists everything Kuration can do.
-- **[Sources and formats](sources.md)** lists the websites and file types it can read.
-
-Then follow a walkthrough. Each one uses real, public data and shows the real output:
+To see what Kuration can do, read [Features](features.md). To learn how to use it, follow a walkthrough. Each one uses real, public data and shows the real output:
 
 | Walkthrough | The data | What you learn |
 |---|---|---|
@@ -29,15 +34,58 @@ Then follow a walkthrough. Each one uses real, public data and shows the real ou
 
 New to Kuration? Start with Electricity. It is the simplest.
 
-## Look something up
+## Use your own files
 
-- **[Everything else](more.md):** bigger jobs, live cameras and ready-made examples.
-- **[Options](options.md):** every setting for measuring, choosing and saving.
-- **[Settings files and commands](settings-files.md):** run a job without writing Python.
-- **[Gameplay checks](gameplay.md):** key presses, camera paths and walls.
-- **[Write your own add-ons](add-ons.md):** add a step, a measurement or a file format.
-- **[Error messages](problems.md):** what went wrong and how to fix it.
-- **[Function list](functions.md):** every function in the code.
+This example works on a folder of CSV files. It keeps the 5-second pieces where the speed changes most.
+
+**1. Clean up your files.** Exported files often have names with spaces, or blank cells, and Kuration can't read either. [Fix those first](sources.md#clean-up-your-files).
+
+**2. Measure.** Change the folder, the time column and the column to measure:
+
+```py
+from kuration import input
+
+pieces = (
+    input("my_recordings/*.csv", time="time")
+    .window(5, unit="seconds")
+    .measure("change", "std", of="speed")
+)
+change = pieces.report()["metrics"]["change"]
+print(change["min"], change["mean"], change["max"])
+```
+
+This expects times in seconds. If yours are dates, add the number of rows per second, such as `hz=10`. Make the window long enough to hold one thing you care about, such as one fall or one turn.
+
+**3. Choose and save.** Pick a limit between the lowest and highest values you saw, and put it in place of `0.5`:
+
+```py
+kept = (
+    pieces
+    .filter("change", ">=", 0.5)
+    .split(test=0.2)
+    .sample("top-k", n=20, weights={"change": 1.0})
+)
+print(kept.output("training_data", shard_length=50)["results"])
+```
+
+- `split(test=0.2)` sets a fifth of the recordings aside for testing.
+- `n=20` is the most pieces to keep.
+- `shard_length=50` is the number of rows in each saved file. Here that is 5 seconds at 10 rows per second.
+- To run it again, use a new folder name, or add `force=True` to replace the old one.
+
+**4. Check the result.** If `sources_skipped` isn't 0, some recordings [couldn't be read](people.md#recordings-that-cant-be-read). Recordings shorter than one window are left out too, but **they aren't counted there**.
+
+## Words used in this guide
+
+| Word | Meaning |
+|---|---|
+| Recording | One file, or one continuous run of data |
+| Window | A short piece of a recording |
+| Sample rate, `hz` | How many rows there are per second |
+| Label or tag | A word that says what is happening, such as `walking` |
+| `NaN` | "Not a number". It marks a missing reading |
+| Schema | A description of your columns |
+| Shard | One of the data files Kuration saves |
 
 ## Install
 

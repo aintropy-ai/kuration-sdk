@@ -1,5 +1,13 @@
 # Error messages
 
+**Index of this guide.** Each link opens another page. This page is in bold:
+
+- Start: [Guide home](index.md), [Features](features.md), [Sources and formats](sources.md)
+- Walkthroughs: [1. Electricity](electricity.md) (one table), [2. People](people.md) (many recordings), [3. Counter-Strike](counter-strike.md) (gameplay video)
+- Look something up: [Options](options.md), [Settings files and commands](settings-files.md), [Gameplay checks](gameplay.md), [Add-ons](add-ons.md), [Everything else](more.md), **Error messages**, [Function list](functions.md)
+
+---
+
 Find part of your message here. When Kuration skips recordings, add `.options(on_error="raise")` to see the full error.
 
 ## Reading files
@@ -10,8 +18,12 @@ Find part of your message here. When Kuration skips recordings, add `.options(on
 | `cannot infer an adapter` | Kuration doesn't know this file ending | See [File formats](sources.md#file-formats) |
 | `mixed source kinds` | One `input()` got several kinds of files | Use one kind at a time |
 | `rows are not ordered by` | The rows aren't in time order | Sort by the time column first |
-| `duplicate row for entity` | Two rows have the same time | Remove the copies. If they are different people or objects, name that column with `entity=` |
+| `duplicate row for entity` | Two rows have the same time | Remove the copies. If the rows come from separate machines or people, [split them into recordings](sources.md#data-already-in-python). Use `entity=` only if they belong together, such as sensors on one person |
 | `mixes types` | A column has both numbers and text | For a number column, replace blank cells and words with `nan` (a missing-number marker). For labels, use `kinds={"column": "categorical"}` |
+| `could not convert string to float` | A number column has a blank cell or a word further down the file | Replace it with `nan`. See [Clean up your files](sources.md#clean-up-your-files) |
+| `non-empty DSL identifier` | A column name has a space or symbol in it | Rename it. See [Clean up your files](sources.md#clean-up-your-files) |
+| `ambiguous dict` | You gave a dictionary of pandas tables | Turn each one into rows: `table.to_dict("records")` |
+| `not in sample columns` | That isn't the exact name of a column | Copy the name from the file, such as `time="timestamp"` |
 | `is all-None in the sample` | The column is empty in the first 200 rows | Look at more rows: `input(..., sample=5000)` |
 | `cannot provide bounded-memory streaming` | `streaming=True` doesn't work with NPZ | Use HDF5 or Zarr |
 
@@ -63,6 +75,8 @@ Find part of your message here. When Kuration skips recordings, add `.options(on
 
 ## No message, but something is wrong
 
+- **The best windows are missing.** `group_cap=` with `n=` drops the highest scores first. See [Share the picks between groups](options.md#share-the-picks-between-groups).
+- **`group_cap` or `weights` doesn't do anything useful.** `group_cap` needs `.group()`, so it doesn't limit any group in a settings file. `"equal"` ignores `weights`.
 - **Every speed is 0.** With your own reader, mark the position in its schema (your description of the columns). See [Walkthrough 3](counter-strike.md#common-problems_1).
 - **The times are gone.** Conversion removes them. See [Walkthrough 1](electricity.md#common-problems_1).
 - **Recordings are missing.** Broken ones are skipped and listed in `.collect().errors`. Ones shorter than a single window vanish without a message.

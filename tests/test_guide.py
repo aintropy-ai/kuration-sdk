@@ -21,8 +21,8 @@ import pytest
 
 ROOT = Path(__file__).parents[1]
 DOCS = ROOT / "docs"
-EXAMPLES = ["electricity", "people", "counter-strike", "more", "options", "settings-files",
-            "add-ons"]
+EXAMPLES = ["sources", "electricity", "people", "counter-strike", "more", "options",
+            "settings-files", "add-ons"]
 FENCE = re.compile(r"^```(\w*)\n(.*?)^```", re.S | re.M)
 
 
@@ -60,6 +60,16 @@ def test_the_function_list_matches_the_code():
         "import sys; sys.path.insert(0, 'scripts'); import make_function_list as made;"
         "assert made.page() == made.PAGE.read_text(encoding='utf-8'), "
         "'run: python scripts/make_function_list.py'")],
+        cwd=ROOT, capture_output=True, text=True)
+    assert done.returncode == 0, done.stderr
+
+
+def test_every_page_has_the_same_index():
+    done = subprocess.run([sys.executable, "-c", (
+        "import sys; sys.path.insert(0, 'scripts'); import make_page_index as made;"
+        "pages = {page: page.read_text(encoding='utf-8') for page in made.DOCS.glob('*.md')};"
+        "assert all(made.with_index(text, page.name) == text for page, text in pages.items()), "
+        "'run: python scripts/make_page_index.py'")],
         cwd=ROOT, capture_output=True, text=True)
     assert done.returncode == 0, done.stderr
 

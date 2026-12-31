@@ -1,5 +1,13 @@
 # Write your own add-ons
 
+**Index of this guide.** Each link opens another page. This page is in bold:
+
+- Start: [Guide home](index.md), [Features](features.md), [Sources and formats](sources.md)
+- Walkthroughs: [1. Electricity](electricity.md) (one table), [2. People](people.md) (many recordings), [3. Counter-Strike](counter-strike.md) (gameplay video)
+- Look something up: [Options](options.md), [Settings files and commands](settings-files.md), [Gameplay checks](gameplay.md), **Add-ons**, [Everything else](more.md), [Error messages](problems.md), [Function list](functions.md)
+
+---
+
 If Kuration doesn't have what you need, write a small piece of Python and register it under a name. You can then use it like a built-in part. In the table, `segments` means a list of windows.
 
 | You want | Register it with | You write |
@@ -126,5 +134,4 @@ Run `kur-plugin-check acme_kuration.operators` first. It checks that each add-on
 
 **With `workers=` above 1, you get `BrokenProcessPool`.** Register your add-on above the `if __name__ == "__main__":` line, or in its own file that you import.
 
-!!! warning "Add-ons are ordinary Python code"
-    They can do anything your own programs can. Install only those you trust.
+**Warning: add-ons are ordinary Python code.** They can do anything your own programs can. Install only those you trust.

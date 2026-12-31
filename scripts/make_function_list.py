@@ -12,6 +12,8 @@ import kuration.gameplay  # noqa: F401  registers the gameplay methods
 from kuration import list_components
 from kuration.core.pipeline import Pipeline
 
+from make_page_index import with_index
+
 PAGE = Path(__file__).parents[1] / "docs" / "functions.md"
 EVERYDAY = [
     "input", "read_text", "import_dataset", "iter_shards", "inspect_dataset", "compare_datasets",
@@ -118,10 +120,15 @@ def first_line(thing) -> str:
     return line if len(line) <= 160 else line[:157].rsplit(" ", 1)[0] + " ..."
 
 
+SIMPLE = (bool, int, float, str, type(None))  # defaults short enough to show
+
+
 def settings(thing) -> str:
     try:
         names = [
             {"VAR_POSITIONAL": "*", "VAR_KEYWORD": "**"}.get(p.kind.name, "") + name
+            + ("" if p.default is p.empty else f"={p.default!r}" if isinstance(p.default, SIMPLE)
+               else "=...")
             for name, p in inspect.signature(thing).parameters.items() if name != "self"
         ]
     except (TypeError, ValueError):
@@ -148,9 +155,9 @@ def page() -> str:
     row = lambda name: (name, settings(public[name]) if callable(public[name]) else "",  # noqa: E731
                         first_line(public[name]) if callable(public[name]) else "")
     others = sorted((name for name in public if name not in EVERYDAY), key=str.lower)
-    return f"""# Function list
+    return with_index(f"""# Function list
 
-Every function in the code, with its settings. Most descriptions come straight from the code, so some are technical.
+Most people don't need this page. It lists every function in the code, with its settings. A setting with `=` is optional, and shows what is used if you leave it out. `=...` means that value is too long to show. Most descriptions come straight from the code, so some are technical.
 
 This page is made by `scripts/make_function_list.py`. For plain explanations, see [Features](features.md) and [Options](options.md).
 
@@ -162,7 +169,7 @@ These follow `input()`, joined by dots.
 
 ## Steps from add-ons
 
-These work the same way. They come with Kuration but are built as add-ons.
+These work the same way. They come with Kuration but are built as add-ons. This table doesn't say which settings are optional.
 
 {table(sorted(added))}
 
@@ -177,7 +184,7 @@ Import these with `from kuration import ...`.
 Most people never need these. They are for building tools on top of Kuration. Many aren't functions you call: they are what Kuration hands back to you, or outlines for writing your own parts.
 
 {table(map(row, others))}
-"""
+""", PAGE.name)
 
 
 if __name__ == "__main__":

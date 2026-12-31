@@ -1,5 +1,13 @@
 # Gameplay checks
 
+**Index of this guide.** Each link opens another page. This page is in bold:
+
+- Start: [Guide home](index.md), [Features](features.md), [Sources and formats](sources.md)
+- Walkthroughs: [1. Electricity](electricity.md) (one table), [2. People](people.md) (many recordings), [3. Counter-Strike](counter-strike.md) (gameplay video)
+- Look something up: [Options](options.md), [Settings files and commands](settings-files.md), **Gameplay checks**, [Add-ons](add-ons.md), [Everything else](more.md), [Error messages](problems.md), [Function list](functions.md)
+
+---
+
 What the tools for gameplay video need, and how to read their results. To see them in use, start with [Walkthrough 3](counter-strike.md).
 
 Each needs its own install: `kuration-sdk[pixel-shift]`, `[action-state]`, `[collision]` or `[slam]`. `kuration-sdk[gameplay]` has all of them.

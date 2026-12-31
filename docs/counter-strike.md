@@ -1,5 +1,13 @@
 # Walkthrough 3: Counter-Strike
 
+**Index of this guide.** Each link opens another page. This page is in bold:
+
+- Start: [Guide home](index.md), [Features](features.md), [Sources and formats](sources.md)
+- Walkthroughs: [1. Electricity](electricity.md) (one table), [2. People](people.md) (many recordings), **3. Counter-Strike** (gameplay video)
+- Look something up: [Options](options.md), [Settings files and commands](settings-files.md), [Gameplay checks](gameplay.md), [Add-ons](add-ons.md), [Everything else](more.md), [Error messages](problems.md), [Function list](functions.md)
+
+---
+
 This is one minute of a skilled player in the game Counter-Strike. Each moment has a video frame, the player's position, where they are looking, and which keys they are pressing.
 
 **Goal:** short clips where the video, the movement and the key presses all agree. A model that learns to play, or to imagine the game, needs all three to match.
@@ -18,8 +26,7 @@ The names in brackets are optional parts: `hf` reads from Hugging Face, `video` 
 
 The dataset is on Hugging Face and is about 748 GB. We need one recording from it. It sits inside a larger `.zip`, and we can copy out just that part: 128 MB.
 
-!!! warning "This file type can run code"
-    The recording is saved with Python's `pickle`, which can run hidden code when opened. Only open files like this from people you trust, or on a computer where nothing can be harmed. We scanned this recording before using it and found only ordinary data.
+**Warning: this file type can run code.** The recording is saved with Python's `pickle`, which can run hidden code when opened. Only open files like this from people you trust, or on a computer where nothing can be harmed. We scanned this recording before using it and found only ordinary data.
 
 ### The code
 

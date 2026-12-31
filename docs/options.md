@@ -1,5 +1,13 @@
 # Options
 
+**Index of this guide.** Each link opens another page. This page is in bold:
+
+- Start: [Guide home](index.md), [Features](features.md), [Sources and formats](sources.md)
+- Walkthroughs: [1. Electricity](electricity.md) (one table), [2. People](people.md) (many recordings), [3. Counter-Strike](counter-strike.md) (gameplay video)
+- Look something up: **Options**, [Settings files and commands](settings-files.md), [Gameplay checks](gameplay.md), [Add-ons](add-ons.md), [Everything else](more.md), [Error messages](problems.md), [Function list](functions.md)
+
+---
+
 Every setting for measuring, choosing, checking and saving. To learn how the steps fit together, start with [Walkthrough 1](electricity.md).
 
 The examples on this page use the same table:
@@ -40,7 +48,7 @@ Each step gives you a **new** job and leaves the old one unchanged. `days.filter
 |---|---|
 | `reduce` | How to turn the window into one number. See the next table |
 | `of` | Which column. For one part of a position, name the `entity=` column, the position and the part: `"player.position.x"`. With no `entity=` column, start with `entity` |
-| `map` | What to do to each value first. `"delta"` is the change from the row before, and can be negative. `"angle_delta"` is how far an angle turned since the row before, going the short way around. It is never negative, so left and right turns don't cancel out. `"speed"` is how fast a position moves. `"abs"` removes minus signs. `"bit:NAME"` is whether one button is pressed |
+| `map` | What to do to each value first. `"delta"` is the change from the row before, and can be negative. `"angle_delta"` is how far an angle turned since the row before, going the short way around. It is never negative, so left and right turns don't cancel out. `"speed"` is how fast a position moves. `"abs"` removes minus signs. `"bit:NAME"` is whether one button is pressed. Name the buttons first with `.as_bitmask()`, using 1, 2, 4, 8 and so on |
 | `filter` | Measure only some rows. For numbers, use `>`, `>=`, `<`, `<=` or `==`, such as `"HUFL>10"`. For text, use `"activity==walking"`. For a button, use `"buttons:bit:forward"` |
 | `scope` | `"pooled"` mixes all people or objects together. `"per_entity_mean"` measures each one, then takes the average |
 
@@ -85,7 +93,7 @@ Return one ordinary number. If a window has nothing to measure, return `0.0`, be
 |---|---|---|
 | `"top-k"` | The highest scores | `weights={"swing": 1.0}` |
 | `"weighted"` | Random windows, favoring high scores | `weights=` |
-| `"equal"` or `"uniform-bins"` | The same number from each group | `.bin()` first |
+| `"equal"` or `"uniform-bins"` | The same number from each group, at random. **It ignores `weights=`** | `.bin()` first |
 | `"target-distribution"` | Groups in equal shares, or in proportion to a measurement | `.bin()` first, then `target="flat"` or `target={"metric": "swing"}` |
 | `"rare"` | Windows unlike most others | `feature_space=` |
 | `"typical"` | Windows most like the others | `feature_space=` |
@@ -121,7 +129,7 @@ If you leave out the method, Kuration uses `"equal"` when there is a `.bin()`, a
 | `rare_sample` | `"rare"`, `"typical"` | The most windows to compare against | 20,000 |
 | `target` | `"dsir"` | `{"metric": "swing"}` favors windows with more of that measurement. `{"anchor_metric": "swing", "anchor_quantile": 0.75}` picks windows like the top 25% | An even mix |
 | `dsir_bins` | `"dsir"` | How many levels to split each measurement into | 8 |
-| `group_cap` | Any method, after `.group()` | How far one group may go above an equal share. `1.0` means no more than an equal share, and `1.5` means up to half as much again. **Extra windows are dropped, not replaced**, so you may get fewer than you asked for | No limit |
+| `group_cap` | Any method, after `.group()` | How far one group may go above an equal share. `1.0` means no more than an equal share, and `1.5` means up to half as much again. Without `.group()` it doesn't limit anyone. **Use it with `hours=`, not `n=`.** See [Share the picks between groups](#share-the-picks-between-groups) | No limit |
 | `test_hours` | `hours=` | How many hours to set aside for testing | 0 |
 
 ## Remove near-copies and oddities
@@ -153,7 +161,7 @@ Set rules with `.expect()`. They are checked by `.preview()` and `.review()`, wh
 |---|---|---|
 | `min_sources=20` | At least this many recordings | Everywhere |
 | `max_skipped_sources=0` | At most this many recordings that couldn't be read | `.review()`, `kur-check` |
-| `max_missing={"OT": 0.01}` | The largest share of missing values, from 0 to 1 | `.preview()` |
+| `max_missing={"OT": 0.01}` | The largest share of missing values, from 0 to 1. It doesn't count `nan` cells | `.preview()` |
 | `require_modalities=["OT"]` | Columns that must exist | `.preview()`, `kur-check` |
 | `min_tag_coverage={"activity:falling": 5}` | At least this many windows with a label | `.review()` with `n=` |
 | `max_group_fraction=0.25` | The largest share from one group | `.review()` with `n=` and `.group()` |
@@ -273,6 +281,81 @@ Each line shows the group, the window's start time, and its rounded `swing` valu
 - `.examples()` shows real windows from both sides. `compare=` can also be `"strongest-vs-weakest"`.
 - `.plot(metric="swing")` draws a chart. It needs `kuration-sdk[stats]`.
 - `.available()` lists what works for your data.
+
+## What you get back
+
+| You call | You get |
+|---|---|
+| `.collect()` | `.selected`, the windows it chose. `.all_segments`, every window it measured. `.errors`, the recordings it skipped. It works only with `n=`, not `hours=` |
+| One window | `.source_id`, the recording. `.start_idx` and `.end_idx`, its first row and the row after its last. `.time_range`, its start and end time. `.features`, its measurements by name. `.tags`, its labels |
+| `.report()` | A dictionary. `["metrics"]["swing"]` holds `mean`, `min`, `max` and more |
+| `.output()` | A dictionary. `["results"]` holds the counts, such as `shards` and `sources_skipped` |
+| `.output()` with `hours=` | The same, but `["results"]` also holds a very long `budget` entry. Print only what you need, such as `["results"]["shards"]` |
+| `iter_shards()` | One saved file at a time, as a dictionary of NumPy arrays. With `with_meta=True`, the array dictionary and a dictionary of details. For a file, `source_id` is the file name with a short code added |
+
+## Share the picks between groups
+
+To keep the best windows but stop one machine or person from taking them all, use `.group()`, `group_cap=1.0` and `hours=`. This made-up example has three machines, and one moves far more than the others:
+
+```python
+import math
+from kuration import iter_shards
+
+machines = {
+    name: [{"time": t, "movement": size * math.sin(t) * (1 + t / 600)}
+           for t in range(600)]
+    for name, size in {"drill": 1, "press": 5, "saw": 2}.items()}
+
+fair = (
+    input(machines, hz=1)
+    .window(60)
+    .measure("change", "std", of="movement")
+    .group(lambda name: name)
+    .sample("top-k", hours=6 * 60 / 3600, weights={"change": 1.0}, group_cap=1.0)
+)
+fair.output("fair", shard_length=60, span_steps=60)
+
+counts = {}
+for data, info in iter_shards("fair", with_meta=True):
+    counts[info["source_id"]] = counts.get(info["source_id"], 0) + 1
+print(counts)
+```
+
+```text
+{'drill': 2, 'press': 2, 'saw': 2}
+```
+
+- `.group()` takes a function. It gets the recording's name and returns the group it belongs to. Here each machine is its own group.
+- `hours=6 * 60 / 3600` asks for six windows of 60 seconds.
+- `span_steps=60` saves single windows. Don't leave it out here. Without it, Kuration can only take whole recordings, and each one is longer than a machine's share, so you get an error and nothing is saved.
+- Ask for a number that divides evenly between the groups. Seven windows can't be shared equally between three machines.
+
+To keep one machine for testing, take its share out of `hours=`, put it in `test_hours=`, and add `.split()`:
+
+```python
+tested = (
+    input(machines, hz=1)
+    .window(60)
+    .measure("change", "std", of="movement")
+    .group(lambda name: name)
+    .sample("top-k", hours=4 * 60 / 3600, test_hours=2 * 60 / 3600,
+            weights={"change": 1.0}, group_cap=1.0)
+    .split()
+)
+tested.output("tested", shard_length=60, span_steps=60)
+
+counts = {"train": {}, "test": {}}
+for data, info in iter_shards("tested", with_meta=True):
+    group = counts[info["split"]]
+    group[info["source_id"]] = group.get(info["source_id"], 0) + 1
+print(counts)
+```
+
+```text
+{'train': {'press': 2, 'saw': 2}, 'test': {'drill': 2}}
+```
+
+**Don't use `group_cap` with `n=` and `"top-k"`.** It has a fault: it drops the highest scores in the group that is over the limit, and it doesn't replace them. You get fewer windows than you asked for, and not the best ones. If one group took every pick, it does nothing at all.
 
 ## Settings for the whole run
 

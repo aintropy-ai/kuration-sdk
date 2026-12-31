@@ -1,5 +1,13 @@
 # Walkthrough 1: Electricity
 
+**Index of this guide.** Each link opens another page. This page is in bold:
+
+- Start: [Guide home](index.md), [Features](features.md), [Sources and formats](sources.md)
+- Walkthroughs: **1. Electricity** (one table), [2. People](people.md) (many recordings), [3. Counter-Strike](counter-strike.md) (gameplay video)
+- Look something up: [Options](options.md), [Settings files and commands](settings-files.md), [Gameplay checks](gameplay.md), [Add-ons](add-ons.md), [Everything else](more.md), [Error messages](problems.md), [Function list](functions.md)
+
+---
+
 A power transformer heats up and cools down every day. A model that predicts its temperature learns little from days when nothing changes.
 
 **Goal:** keep the days when the temperature really moved, with an even mix of low-load and high-load days. Load is how hard the transformer is working.
@@ -65,7 +73,7 @@ columns: ['HUFL', 'HULL', 'MUFL', 'MULL', 'LUFL', 'LULL', 'OT']
 
 `.describe()` checks how many recordings Kuration found and lists their columns. `.head(1)` shows the first row, so you can check its time and values. For a CSV file, it still reads the whole file to do that.
 
-`.preview()` shows more, such as missing values. To stay quick, it reads only the first 10,000 rows of up to 3 recordings.
+`.preview()` shows more, such as missing values. It doesn't count cells that hold `nan`. To stay quick, it reads only the first 10,000 rows of up to 3 recordings.
 
 The walkthrough uses two columns. `HUFL` is one of the transformer's load readings, which show how hard it is working. `OT` is the oil temperature, which shows how hot it is.
 
@@ -80,6 +88,8 @@ The walkthrough uses two columns. `HUFL` is one of the transformer's load readin
 ### What happens
 
 Recordings arrive in many formats. Kuration converts them all to one common format, so every later step works the same way.
+
+**`input()` already does this for you**, so your own jobs can skip this step. It is here to show what conversion does to the data. In this walkthrough, still run the code, because later steps use it.
 
 There are two ways to convert:
 
@@ -235,7 +245,11 @@ days = (
 
 The first name in each `.measure()` is yours to choose.
 
+A day is a natural window here. For your own data, choose a window long enough to hold one thing you care about.
+
 ### Sample run
+
+Kuration doesn't measure anything until you ask for a result. To see every day, we ask for the top 1,000, which is more than there are:
 
 ```python
 result = days.sample("top-k", n=1000, weights={"swing": 1.0}).collect()
@@ -255,9 +269,7 @@ day 4  load 10.5  swing 3.3
 725 days
 ```
 
-Kuration measures only when you ask it to choose something:
-
-- **`.sample("top-k", n=1000, weights={"swing": 1.0})`** asks for the 1,000 days with the highest swing. There are only 725, so we get them all. `weights` says which measurement to rank by.
+- **`.sample("top-k", n=1000, weights={"swing": 1.0})`** asks for the 1,000 days with the highest swing. `"top-k"` means the highest scores, and `weights` says which measurement to rank by.
 - **`.collect()`** does the work. Nothing is calculated before that.
 - **`all_segments`** is every day it measured, and **`selected`** is the days it chose. "Segment" is the code's word for a window.
 
@@ -418,6 +430,7 @@ print(dict(saved["results"]))
 
 - `shards` is the number of files, and `segments_total` is all the days measured.
 - `n_train` and `n_test` count recordings, not files. We have one recording.
+- `sources_skipped` is how many recordings couldn't be read. If it isn't 0, look at `even.collect().errors`.
 
 The folder looks like this:
 

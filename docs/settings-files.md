@@ -1,10 +1,42 @@
 # Settings files and commands
 
-You can write a job in a file and run it from the command line. That is handy for repeating a job, or running it on another computer. [Walkthrough 2](people.md#run-it-from-a-settings-file) makes its first one with `kur-init`.
+**Index of this guide.** Each link opens another page. This page is in bold:
+
+- Start: [Guide home](index.md), [Features](features.md), [Sources and formats](sources.md)
+- Walkthroughs: [1. Electricity](electricity.md) (one table), [2. People](people.md) (many recordings), [3. Counter-Strike](counter-strike.md) (gameplay video)
+- Look something up: [Options](options.md), **Settings files and commands**, [Gameplay checks](gameplay.md), [Add-ons](add-ons.md), [Everything else](more.md), [Error messages](problems.md), [Function list](functions.md)
+
+---
+
+You can write a job in a file and run it from the command line. That is handy for repeating a job, or running it on another computer.
+
+## The quick way
+
+If your files are [clean](sources.md#clean-up-your-files), you don't need Python. `kur-init` looks at them and writes a starting job:
+
+```sh
+kur-init my_recordings/*.csv --out job.json --window 50 --time time --hz 10 \
+    --dataset-out training_data --train-hours 0.02
+```
+
+- `--window` is in rows, so 50 rows at 10 per second is 5 seconds.
+- `--train-hours` is how much to keep. 0.02 hours is 72 seconds.
+
+**Now open `job.json` and check what it measures.** `kur-init` picks the average of your first number column, which may not be what you want. Under `define`, change `source` to your column, and `reduce` to the measurement, such as `std`. Leave the measurement's name alone, because `binning` uses it too.
+
+`kur-init` sets up an even mix from low to high. To keep the highest scores instead, remove `binning`, and change `selection` to `{"method": "top-k", "weights": {"speed_mean": 1.0}}`. Use your own measurement's name, which is under `define`.
+
+Then check the job, run it, and look at what was saved:
+
+```sh
+kur-validate job.json --check-sources
+kur-curate job.json --quiet
+kur-inspect training_data
+```
 
 ## A complete example
 
-First, a table to use:
+This one is written by hand, so you can see every part. First, a table to use:
 
 ```python
 from pathlib import Path
@@ -99,7 +131,7 @@ print(len(list(iter_shards("from_a_file"))), "days saved")
 |---|---|
 | `define` | `.measure()`. Each name has a `source`, a `reduce`, and optionally `map`, `filter` and `scope` |
 | `binning` | `.bin()`: `{"axes": [{"metric": "swing", "bins": 4}]}` |
-| `selection` | `.sample()`: `method`, `weights`, `normalize`, `target`, `group_cap`, written as `{"max_group_overshoot": 1.5}`. `predicates` are your limits |
+| `selection` | `.sample()`: `method`, `weights`, `normalize` and `target`. `predicates` are your limits. `group_cap` is accepted but **doesn't limit any group**, because a settings file can't name the groups. Use Python for that |
 | `feature_space` | The measurements to compare windows by |
 | `filters` | `.filter("dedup")` or `.filter("anomaly")`: `[{"type": "dedup"}]` |
 | `tags` | `.tag()` |
@@ -125,8 +157,7 @@ Run it with `kur-experiment job.json`. For each measurement, you see how far it 
 
 YAML is another way to write the same file, with less punctuation. Name the file `.yaml` or `.yml` and install `kuration-sdk[yaml]`. Shortcuts such as `*name`, repeated fields, `.inf` and `.nan` aren't allowed.
 
-!!! warning "Settings files can load code"
-    The `plugins` field runs Python code. Read a settings file from someone else before you run it.
+**Warning: settings files can load code.** The `plugins` field runs Python code. Read a settings file from someone else before you run it.
 
 ## Commands
 
