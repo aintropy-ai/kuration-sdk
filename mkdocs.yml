@@ -55,6 +55,7 @@ markdown_extensions:
 
 nav:
   - Start here: index.md
+  - Features: features.md
   - 1. Sources: sources.md
   - 2. Conversion: conversion.md
   - 3. Measured criteria: measured-criteria.md
