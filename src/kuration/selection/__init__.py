@@ -37,7 +37,7 @@ def register() -> None:
         "package": "kuration-sdk",
         "stability": "experimental",
         "install_hint": "pip install kuration-sdk",
-        "documentation": "https://aintropy-ai.github.io/kuration-sdk/operators/",
+        "documentation": "https://aintropy-ai.github.io/kuration-sdk/options/#shortcuts",
     }
     if needs_registration(default_registry, "operator", BALANCED_SELECTOR_NAME,
                            balanced_selector):
