@@ -2,7 +2,7 @@
 
 A power transformer heats up and cools down every day. A model that predicts its temperature learns little from days when nothing changes.
 
-**Goal:** keep the days when the temperature really moved, with an even mix of quiet and busy days.
+**Goal:** keep the days when the temperature really moved, with an even mix of low-load and high-load days. Load is how hard the transformer is working.
 
 This is the simplest walkthrough: one table, one row per hour. The code runs from top to bottom.
 
@@ -34,7 +34,8 @@ The data is on GitHub, so we pass a web link:
 ```python
 from kuration import input
 
-link = "https://raw.githubusercontent.com/zhouhaoyi/ETDataset/main/ETT-small/ETTh1.csv"
+link = ("https://raw.githubusercontent.com/zhouhaoyi/ETDataset/"
+        "main/ETT-small/ETTh1.csv")
 power = input(link, time="date", hz=1/3600)
 ```
 
@@ -51,16 +52,18 @@ print("recordings:", len(found["sources"]))
 print("columns:", list(found["schema"]["fields"]))
 
 row = power.head(1)[0]
-print(row.time, {name: round(value, 1) for name, value in row.entities[0].items()})
+print(row.time)
+print({name: round(value, 1) for name, value in row.entities[0].items()})
 ```
 
 ```text
 recordings: 1
 columns: ['HUFL', 'HULL', 'MUFL', 'MULL', 'LUFL', 'LULL', 'OT']
-2016-07-01 00:00:00 {'HUFL': 5.8, 'HULL': 2.0, 'MUFL': 1.6, 'MULL': 0.5, 'LUFL': 4.2, 'LULL': 1.3, 'OT': 30.5}
+2016-07-01 00:00:00
+{'HUFL': 5.8, 'HULL': 2.0, 'MUFL': 1.6, 'MULL': 0.5, 'LUFL': 4.2, 'LULL': 1.3, 'OT': 30.5}
 ```
 
-`.preview()` shows more, such as missing values.
+`.preview()` shows more, such as missing values. To stay quick, it reads only the first 10,000 rows of up to 3 recordings.
 
 The walkthrough uses two columns. `HUFL` is one of the transformer's load readings, which show how hard it is working. `OT` is the oil temperature, which shows how hot it is.
 
@@ -99,9 +102,11 @@ from kuration import read_text
 text = read_text(link)
 rows = list(csv.DictReader(text.splitlines()))
 for row in rows:
-    row.update({name: float(value) for name, value in row.items() if name != "date"})
+    row.update({name: float(value) for name, value in row.items()
+                if name != "date"})
 table = {name: [row[name] for row in rows] for name in rows[0]}
-numbers = {name: np.array(values) for name, values in table.items() if name != "date"}
+numbers = {name: np.array(values) for name, values in table.items()
+           if name != "date"}
 
 Path("power.csv").write_text(text)
 Path("power.jsonl").write_text("\n".join(json.dumps(row) for row in rows))
@@ -111,16 +116,22 @@ np.savez("power.npz", **numbers)
 with h5py.File("power.h5", "w") as file:
     file.update(numbers)
 
-print(*text.splitlines()[:3], sep="\n")
+print("CSV:       ", text.splitlines()[1][:50])
+print("JSON Lines:", Path("power.jsonl").read_text()[:50])
+print("JSON:      ", Path("power.json").read_text()[:50])
 ```
 
-This is the table before conversion:
+These three are text, so you can see how each one writes the same first hour:
 
 ```text
-date,HUFL,HULL,MUFL,MULL,LUFL,LULL,OT
-2016-07-01 00:00:00,5.827000141143799,2.009000062942505,1.5989999771118164,0.4620000123977661,4.203000068664552,1.3400000333786009,30.5310001373291
-2016-07-01 01:00:00,5.692999839782715,2.075999975204468,1.4919999837875366,0.4259999990463257,4.142000198364259,1.371000051498413,27.78700065612793
+CSV:        2016-07-01 00:00:00,5.827000141143799,2.0090000629
+JSON Lines: {"date": "2016-07-01 00:00:00", "HUFL": 5.82700014
+JSON:       [{"date": "2016-07-01 00:00:00", "HUFL": 5.8270001
 ```
+
+Parquet, NPZ and HDF5 files can't be read as text. They store each column as a list of numbers.
+
+![Six file formats go in. Kuration gives them all the same layout: one list per column.](pictures/conversion.svg)
 
 ### Sample run
 
@@ -134,19 +145,25 @@ for ending in ["csv", "jsonl", "parquet", "npz", "h5"]:
     import_dataset(f"power.{ending}", f"converted/{ending}", hz=1/3600, **time)
     data = next(iter(iter_shards(f"converted/{ending}")))
     same = np.array_equal(data["OT"], numbers["OT"])
-    print(f"{ending:<8}{len(data['OT'])} rows  temperatures unchanged: {same}"
-          f"  columns: {len(data)}")
+    first = data["OT"][:2].round(2).tolist()
+    print(f"{ending:<8}{len(data['OT'])} rows  OT starts {first}  all the same: {same}")
+print("columns:", sorted(data))
 ```
 
 ```text
-csv     17420 rows  temperatures unchanged: True  columns: 8
-jsonl   17420 rows  temperatures unchanged: True  columns: 8
-parquet 17420 rows  temperatures unchanged: True  columns: 8
-npz     17420 rows  temperatures unchanged: True  columns: 8
-h5      17420 rows  temperatures unchanged: True  columns: 8
+csv     17420 rows  OT starts [30.53, 27.79]  all the same: True
+jsonl   17420 rows  OT starts [30.53, 27.79]  all the same: True
+parquet 17420 rows  OT starts [30.53, 27.79]  all the same: True
+npz     17420 rows  OT starts [30.53, 27.79]  all the same: True
+h5      17420 rows  OT starts [30.53, 27.79]  all the same: True
+columns: ['HUFL', 'HULL', 'LUFL', 'LULL', 'MUFL', 'MULL', 'OT', '_present']
 ```
 
-Every format gives the same temperatures. This is what the converted file holds:
+Every format gives the same result. The `date` column is gone, and there is a new one called `_present`. It says whether there was a reading at that moment.
+
+`iter_shards()` opens the saved files. Kuration calls each saved data file a **shard**.
+
+This is what one holds:
 
 ```python
 data = next(iter(iter_shards("converted/csv")))
@@ -160,16 +177,19 @@ OT       float64  [30.5310001373291, 27.78700065612793, 27.78700065612793]
 _present bool  [True, True, True]
 ```
 
-Each column is now a list of numbers. `float64` means a number with decimals, and `bool` means true or false. `_present` says whether there was a reading at that moment.
+Each column is now a list of numbers. `float64` means a number with decimals, and `bool` means true or false.
 
 What changes depends on the kind of file:
 
 | | Tables: CSV, JSON, JSON Lines, Parquet | Arrays: NPZ, HDF5, Zarr |
 |---|---|---|
 | Number columns | Kept | Kept |
-| Time column | **Removed** | Kept, if it is a number |
+| Text columns | Saved as number codes. The key is in `config.json` | The same |
+| Time column | **Removed** | Kept, as an ordinary column |
 | Sample rate | Worked out from times written as numbers, or you supply it | You supply it with `hz=` |
 | `_present` | Added | Added if you supply `hz=` |
+
+Kuration recognizes a time column by its name: `t`, `time`, `timestamp`, `ts`, `step`, `frame` or `tick`. For any other name, use `time=` as we did here. In the same way, a column named `id`, `player`, `agent` or `device` is used to tell people or objects apart, not saved as data.
 
 `kur-import` can't read `.json` files, but `input()` can:
 
@@ -186,7 +206,7 @@ json 30.5310001373291
 
 ### Common problems
 
-**The times are gone.** Converting a table removes the time column without a warning. If hours are missing from your recording, nothing shows where. To keep the times, copy them into a second column with another name, such as `recorded_at`.
+**The times are gone.** Converting a table removes the time column without a warning. If hours are missing from your recording, nothing shows where. To keep the times, add a number column with another name, such as `hours_since_start`. Don't copy text dates: they are saved as number codes, not as dates.
 
 **`no registered input adapter recognized`.** `kur-import` can't read this format. For `.json`, use `input()` or save the file as `.jsonl`.
 
@@ -194,7 +214,7 @@ json 30.5310001373291
 
 ### What happens
 
-Kuration cuts the recording into pieces called windows and measures each one. Here, one window is one day.
+Kuration cuts the recording into pieces called **windows** and measures each one. Here, one window is one day.
 
 ### The code
 
@@ -216,7 +236,8 @@ The first name in each `.measure()` is yours to choose.
 ### Sample run
 
 ```python
-every_day = days.sample("top-k", n=1000, weights={"swing": 1.0}).collect().all_segments
+result = days.sample("top-k", n=1000, weights={"swing": 1.0}).collect()
+every_day = result.all_segments
 
 for day in every_day[:4]:
     print(f"day {day.start_idx // 24 + 1}  load {day.features['load']:.1f}"
@@ -232,20 +253,26 @@ day 4  load 10.5  swing 3.3
 725 days
 ```
 
-`.collect()` does the work. Nothing is calculated before that.
+Kuration measures only when you ask it to choose something:
+
+- **`.sample("top-k", n=1000, weights={"swing": 1.0})`** asks for the 1,000 days with the highest swing. There are only 725, so we get them all. `weights` says which measurement to rank by.
+- **`.collect()`** does the work. Nothing is calculated before that.
+- **`all_segments`** is every day it measured, and **`selected`** is the days it chose. "Segment" is the code's word for a window.
 
 Get the average, lowest and highest value of a measurement:
 
 ```python
-print({name: round(value, 1) for name, value in days.report()["metrics"]["swing"].items()
-       if name in ["mean", "min", "max"]})
+swing = days.report()["metrics"]["swing"]
+print({name: round(swing[name], 1) for name in ["mean", "min", "max"]})
 ```
 
 ```text
 {'mean': 1.5, 'min': 0.0, 'max': 5.6}
 ```
 
-`.stats()` gives a longer summary, with every column and how its values are spread.
+`.stats()` gives a longer summary, with every column and how its values are spread. Like `.preview()`, it looks at only the first 10,000 rows of each recording.
+
+To send someone a summary, save it as a web page: `days.stats().save("summary.html")`.
 
 ### More ways to measure
 
@@ -254,23 +281,30 @@ You can prepare the numbers first with `map=`, then sum up the day with one word
 ```python
 extra = (
     days
-    .measure("hourly_change", "mean", of="OT", map="delta")
+    .measure("drift", "mean", of="OT", map="delta")
+    .measure("hourly_change", "jerk", of="OT")
     .measure("biggest_load", "max", of="HUFL", map="abs")
     .measure("hot_hours", "p95", of="OT")
-    .sample("top-k", n=1, weights={
-        "hourly_change": 1.0, "biggest_load": 0.0, "hot_hours": 0.0})
+    .measure("busy_heat", "mean", of="OT", filter="HUFL>10")
+    .sample("top-k", n=1, weights={"hourly_change": 1.0})
     .collect()
 )
 print({name: round(value, 2) for name, value in extra.selected[0].features.items()})
 ```
 
 ```text
-{'load': 0.32, 'swing': 3.57, 'hourly_change': 0.46, 'biggest_load': 2.34, 'hot_hours': 5.93}
+{'load': 10.5, 'swing': 3.29, 'drift': 0.17, 'hourly_change': 2.12, 'biggest_load': 12.73, 'hot_hours': 31.73, 'busy_heat': 27.2}
 ```
 
-- `map="delta"` looks at the change from each hour to the next.
+- `map="delta"` is the change from each hour to the next. Rises and falls cancel out, so the average shows which way the day drifted.
+- `"jerk"` is the average *size* of those changes, so they don't cancel out.
 - `map="abs"` drops the minus sign, so -5 counts as 5.
 - `"p95"` is the value that 95% of the day is at or below. It ignores a single odd spike.
+- `filter="HUFL>10"` measures only some rows. Here, it is the average temperature in hours when the load was above 10.
+
+### Overlapping windows
+
+`.window(24, stride=12)` starts a new window every 12 hours, so each one shares half its rows with the next. That gives you about twice as many windows from the same data.
 
 [Features](features.md#measure) lists every calculation.
 
@@ -308,7 +342,7 @@ You can use `>`, `>=`, `<`, `<=`, `==` and `!=`. With several limits, a day must
 
 ### Pick an even mix
 
-The kept days aren't spread evenly between quiet and busy. Picking the best ones, or picking at random, would copy that imbalance. Instead, `.bin()` splits all 725 days into four equal groups, from the lowest load to the highest. Then `"equal"` takes the same number from each group:
+The kept days aren't spread evenly between low and high load. Picking the best ones, or picking at random, would copy that imbalance. Instead, `.bin()` splits all 725 days into four equal groups, from the lowest load to the highest. Then `"equal"` takes the same number from each group:
 
 ```python
 even = moving.bin("load", bins=4).sample("equal", n=60)
@@ -327,7 +361,7 @@ Other ways to pick:
 | What you want | What to write |
 |---|---|
 | The days with the highest swing | `.sample("top-k", n=60, weights={"swing": 1.0})` |
-| Random days, but favor high swing | `.sample("weighted", n=60, weights={"swing": 1.0})` |
+| Random days, but favor high swing. Add `.options(seed=7)` to get the same days every time | `.sample("weighted", n=60, weights={"swing": 1.0})` |
 | Drop days unlike all the others | `.filter("anomaly")`, after `.bin()` |
 
 ### See what changed
@@ -344,11 +378,14 @@ metric load: mean 7.3 -> 7.05 (delta -0.255)
 metric swing: mean 2.57 -> 2.56 (delta -0.0152)
 ```
 
+- `uniform-bins` is the full name of `"equal"`, and a bin is one of the four groups.
+- The last two lines show the average before and after picking.
+
 **`review()` doesn't count the days your limit rejected.** Its total is only the days that passed. To see every rejected day, compare `all_segments` with `selected`, as in the code above.
 
 ### Common problems
 
-**`selection is empty`.** Every day was rejected. Print the measurements, then lower the limit.
+**`selection is empty`.** Every day was rejected, so there is nothing to save. Print the measurements, then lower the limit.
 
 **The last day is missing.** Leftover rows that don't fill a window are dropped without a message. This table has 17,420 rows, so 725 full days fit and the last 20 hours are lost.
 
@@ -369,11 +406,14 @@ print(dict(saved["results"]))
 
 `shard_length=24` puts 24 rows in each file, so one day per file.
 
+### Sample run
+
 ```text
 {'shards': 60, 'selected': 60, 'segments_total': 725, 'sources_skipped': 0, 'n_train': 1, 'n_test': 0}
 ```
 
-### Sample run
+- `shards` is the number of files, and `segments_total` is all the days measured.
+- `n_train` and `n_test` count recordings, not files. We have one recording.
 
 The folder looks like this:
 
@@ -419,6 +459,33 @@ execution: bounded; backend=local
 verification: metadata only; run with --verify to decode every shard
 ```
 
+The lines to look at are `shards`, `modalities` (the saved columns and their number types) and `skipped sources` (recordings that couldn't be read).
+
+### Check before you save
+
+`dry_run=True` plans the job without writing anything:
+
+```python
+plan = even.output("not_written", shard_length=24, dry_run=True)
+print(sorted(plan["output"]["modalities"]))
+print("folder made:", Path("not_written").exists())
+```
+
+```text
+['HUFL', 'HULL', 'LUFL', 'LULL', 'MUFL', 'MULL', 'OT']
+folder made: False
+```
+
+### Files of equal length
+
+If your windows don't divide evenly by `shard_length`, the last file is shorter. Choose what happens with `short_policy=`:
+
+| `short_policy=` | What happens to a short file |
+|---|---|
+| `"keep"` | It is saved as it is. This is the normal setting |
+| `"pad"` | It is filled up to full length, and marked as filled |
+| `"drop"` | It is left out |
+
 ### Choose another file type
 
 Files are saved as `.npz` unless you add `container=` to `.output()`:
@@ -436,7 +503,7 @@ To see how two saved datasets differ, run `kur-diff first_folder second_folder`.
 
 **The folder already exists.** Kuration won't write over an earlier run. Use a new folder, or pass `force=True` to replace the old one.
 
-**The measurements are missing.** `load` and `swing` decide which days are kept. They are not saved in the data files.
+**The measurements are missing.** `load` and `swing` decide which days are kept. They aren't saved unless you ask, by listing what to save: `modalities={"load": {"dtype": "float32", "shape": [], "source": "segment:load"}}`.
 
 **The times are missing.** Data files hold evenly spaced rows without times. The sample rate is in `config.json`.
 

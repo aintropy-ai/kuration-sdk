@@ -1,6 +1,6 @@
 """The pipeline path in depth: one chain, both budgets, and the provenance it leaves behind.
 
-This is the chain documented in docs/pipeline.md, run end to end:
+This is the chain documented in docs/options.md, run end to end:
 
     input(...).window(16).measure("hp").filter("hp", "<=", 50)
               .measure("action_entropy", "entropy", of="action")

@@ -1,0 +1,157 @@
+# Settings files and commands
+
+You can write a job in a file and run it from the command line. That is handy for repeating a job, or running it on another computer. [Walkthrough 2](people.md#run-it-from-a-settings-file) makes its first one with `kur-init`.
+
+## A complete example
+
+First, a table to use:
+
+```python
+from pathlib import Path
+from kuration import read_text
+
+link = ("https://raw.githubusercontent.com/zhouhaoyi/ETDataset/"
+        "main/ETT-small/ETTh1.csv")
+Path("power.csv").write_text(read_text(link))
+```
+
+This job keeps the days with the biggest temperature swings, up to 240 hours in all:
+
+```python
+Path("job.json").write_text("""{
+  "schema": {"name": "power", "entity_axis": "entity",
+             "sample_hz": 0.000277777777778,
+             "fields": {"HUFL": {"kind": "scalar"}, "OT": {"kind": "scalar"}}},
+  "adapter": {"type": "timeseries", "time_column": "date",
+              "fields": {"HUFL": "HUFL", "OT": "OT"}},
+  "sources": ["power.csv"],
+  "segmenter": {"window": 24, "stride": 24},
+  "strategy": {
+    "define": {"swing": {"source": "entity.OT", "reduce": "std"}},
+    "selection": {"method": "top-k", "weights": {"swing": 1.0},
+                  "predicates": [{"metric": "swing", "op": ">=", "value": 2.0}]}},
+  "output_preset": {"name": "numpy-timeseries", "shard_length": 24},
+  "train_hours": 240, "span_steps": 24, "out": "from_a_file"
+}""")
+```
+
+Check the file, then run it:
+
+```bash
+kur-validate job.json --check-sources
+```
+
+```text
+OK: kind=curate  schema=power  sources=1✓ (exist + column maps)
+```
+
+```bash
+kur-curate job.json --quiet
+```
+
+```python
+from kuration import iter_shards
+print(len(list(iter_shards("from_a_file"))), "days saved")
+```
+
+```text
+11 days saved
+```
+
+**A settings file can ask for hours, but not for a number of windows.** For a number of windows, use Python.
+
+## What goes in the file
+
+### Every job
+
+| Field | Meaning | Normally |
+|---|---|---|
+| `schema` | The columns and what they mean, or the name of a file that says so. `kur-infer` can write it | Required |
+| `adapter` | How to read the files. `type` is `timeseries` (CSV or Parquet), `jsonl`, `npz`, `hdf5`, `zarr`, `parquet-dataset`, `huggingface` or `curated` (a saved Kuration dataset) | Required |
+| `sources` | A list of files. **Write out each name. `*` doesn't work here** | Required for most types |
+| `segmenter` | `window`, `stride`, and `unit` (`steps` or `seconds`) | `window` and `stride` are required |
+| `strategy` | What to measure and choose. See below | Required |
+| `seed` | The same number gives the same random picks | 0 |
+| `workers`, `executor`, `on_error`, `mode`, `streaming` | The same as in [`.options()`](options.md#settings-for-the-whole-run) | The same |
+| `plugins` | Your own [add-ons](add-ons.md) to load first, as a list of Python modules | None |
+
+### Jobs that save data
+
+| Field | Meaning | Normally |
+|---|---|---|
+| `train_hours` | How many hours to keep | Required |
+| `test_hours` | How many hours for testing | 0 |
+| `out` | The folder to save in | Required |
+| `output` or `output_preset` | What to save. `output` takes the same settings as `spec=` in [`.output()`](options.md#save). `output_preset` is a ready-made choice | One is required |
+| `span_steps` or `span_seconds` | Save stretches of this length instead of whole recordings | Whole recordings |
+| `clip_aggregate` | How the scores of several windows become one score for a longer stretch: `max`, `min` or `mean` | `max` |
+| `resume`, `force` | Continue a stopped job, or replace an old one. Not both | `false` |
+| `memory_budget`, `batch_size`, `max_in_flight`, `checkpoint_dir`, `spill_dir` | The same as in `.options()` | The same |
+
+### Inside `strategy`
+
+| Field | Same as in Python |
+|---|---|
+| `define` | `.measure()`. Each name has a `source`, a `reduce`, and optionally `map`, `filter` and `scope` |
+| `binning` | `.bin()`: `{"axes": [{"metric": "swing", "bins": 4}]}` |
+| `selection` | `.sample()`: `method`, `weights`, `normalize`, `target`, `group_cap`. `predicates` are your limits |
+| `feature_space` | The measurements to compare windows by |
+| `filters` | `.filter("dedup")` or `.filter("anomaly")`: `[{"type": "dedup"}]` |
+| `tags` | `.tag()` |
+| `scorers` | `.score()`: `[{"name": "...", "as": "the name of the result"}]` |
+
+In `source`, put the entity column's name before the column, such as `sensor.z`. If there is no entity column, write `entity.OT`, and put `"entity_axis": "entity"` in the schema.
+
+`kur-validate --print-schema` prints the full list of fields in a form that code editors can use to suggest and check them.
+
+### Comparing several ways of choosing
+
+Use `arms` instead of `strategy`, and `target_size` for how many windows each one picks. `baseline` is the one the others are compared with:
+
+```json
+"arms": [{"name": "even", "strategy": {...}}, {"name": "top", "strategy": {...}}],
+"baseline": "even",
+"target_size": 100
+```
+
+Run it with `kur-experiment job.json`. For each measurement, you see how far it moved from the baseline: 0 is identical and 1 is completely different.
+
+### YAML instead of JSON
+
+YAML is another way to write the same file, with less punctuation. Name the file `.yaml` or `.yml` and install `kuration-sdk[yaml]`. Shortcuts such as `*name`, repeated fields, `.inf` and `.nan` aren't allowed.
+
+!!! warning "Settings files can load code"
+    The `plugins` field runs Python code. Read a settings file from someone else before you run it.
+
+## Commands
+
+Add `--help` to any command to see everything it can do. `kur curate` is the same as `kur-curate`.
+
+| Command | What it does | Useful options |
+|---|---|---|
+| `kur-infer FILE` | Shows what Kuration works out about a file | `--out`, `--time`, `--entity`, `--hz`, `--kinds` |
+| `kur-init FILES --out job.json` | Writes a starting settings file. It groups by the first number column, so change that to something useful | `--window` (64), `--train-hours` (1), `--dataset-out` (`curated`) |
+| `kur-validate job.json` | Checks a settings file | `--check-sources` also checks the data files |
+| `kur-explain job.json` | Describes what will happen, with warnings, and saves nothing | `--json` |
+| `kur-preview job.json` | Tries it on a small sample | `--max-sources` (3), `--max-ticks` (10,000) |
+| `kur-curate job.json` | Runs it | `--force`, `--quiet`, `--review` |
+| `kur-experiment job.json` | Compares several ways of choosing | `--out result.json` |
+| `kur-report job.json` | Measures everything and chooses nothing | |
+| `kur-import FILES --out DIR` | Converts everything and rejects nothing | `--time`, `--entity`, `--hz`, `--container` (`npz`), `--shard-length` (one file per recording) |
+| `kur-inspect DIR` | Shows what a saved dataset holds | `--verify` opens every file |
+| `kur-stats DIR` | Summarizes the values | `--html FILE`, `--no-content` is quicker |
+| `kur-check DIR` | Tests a saved dataset | `--policy rules.json`, `--analyzer NAME` |
+| `kur-diff A B` | Compares two saved datasets | `--verify` |
+| `kur-export DIR --out DIR2` | Copies a saved dataset out as plain files | `--format` `npz`, `npy` or `parquet`; `--split`; `--modalities a,b` |
+| `kur-hub-export owner/name --out DIR` | Prepares a job for a [robot dataset on Hugging Face](sources.md#hugging-face-datasets) | `--window` (64), `--train-hours` (1) |
+| `kur-list KIND` | Lists installed parts: `adapters`, `analyzers`, `containers`, `encoders`, `filters`, `methods`, `metrics`, `operators`, `presets`, `publish-hooks`, `scorers` or `transforms` | |
+| `kur-describe KIND NAME` | Explains one part. Use its full name, such as `aintropy/pixel-shift` | |
+| `kur-checkpoint list DIR` | Shows saved progress. Point it at `.kuration/checkpoints` inside your saved folder | `verify`, or `clear --yes` |
+| `kur-migrate job.json` | Updates an old settings file. JSON only | |
+| `kur-plugin-check MODULE` | Tests your add-ons | |
+| `kur-slam` | Works out a [camera's path](gameplay.md#camera-path) from video | |
+
+- `--html FILE` on `kur-preview`, `kur-inspect`, `kur-stats`, `kur-diff` and `kur-check` saves the result as a web page. `--json` gives a form that other programs can read.
+- `--debug` shows the full error.
+- If you call these from a script: 0 means it worked, 1 means an error, and 2 means a check failed.
+- To complete commands with the Tab key, run `eval "$(kur completion zsh)"`. `bash` and `fish` work too.

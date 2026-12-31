@@ -53,6 +53,9 @@ markdown_extensions:
       base_path: ["."]
       check_paths: true
 
+validation:
+  anchors: warn
+
 nav:
   - Start here: index.md
   - Features: features.md
@@ -62,5 +65,12 @@ nav:
       - 2. People: people.md
       - 3. Counter-Strike: counter-strike.md
   - Everything else: more.md
+  - Look something up:
+      - Options: options.md
+      - Settings files and commands: settings-files.md
+      - Gameplay checks: gameplay.md
+      - Write your own add-ons: add-ons.md
+      - Error messages: problems.md
+      - Function list: functions.md
 
 copyright: Kuration SDK documentation

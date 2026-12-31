@@ -21,7 +21,8 @@ import pytest
 
 ROOT = Path(__file__).parents[1]
 DOCS = ROOT / "docs"
-EXAMPLES = ["electricity", "people", "counter-strike", "more"]
+EXAMPLES = ["electricity", "people", "counter-strike", "more", "options", "settings-files",
+            "add-ons"]
 FENCE = re.compile(r"^```(\w*)\n(.*?)^```", re.S | re.M)
 
 
@@ -54,13 +55,22 @@ def test_commands_in_the_guide_exist():
         assert re.search(rf"^{command} = ", scripts, re.M), f"{command} is not a command"
 
 
+def test_the_function_list_matches_the_code():
+    done = subprocess.run([sys.executable, "-c", (
+        "import sys; sys.path.insert(0, 'scripts'); import make_function_list as made;"
+        "assert made.page() == made.PAGE.read_text(encoding='utf-8'), "
+        "'run: python scripts/make_function_list.py'")],
+        cwd=ROOT, capture_output=True, text=True)
+    assert done.returncode == 0, done.stderr
+
+
 @pytest.mark.skipif(not os.environ.get("KURATION_RUN_GUIDE"),
                     reason="downloads data; set KURATION_RUN_GUIDE=1 to run")
 @pytest.mark.parametrize("page", EXAMPLES)
 def test_examples_print_what_the_pages_show(page, tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("PATH", str(Path(sys.executable).parent), prepend=os.pathsep)
-    namespace: dict = {}
+    namespace: dict = {"__name__": "__main__"}  # as when you run a script
     printed = ""
     for language, code in _blocks(page):
         if language == "python":

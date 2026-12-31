@@ -1,0 +1,130 @@
+# Write your own add-ons
+
+If Kuration doesn't have what you need, write a small piece of Python and register it under a name. You can then use it like a built-in part.
+
+| You want | Register it with | You write |
+|---|---|---|
+| A set of steps you often repeat | `@register_operator(name)` | A function that takes a job and returns a job |
+| A measurement | `@register_metric(name)` | A function that takes a window and returns a number |
+| A score that needs all windows at once | `register_scorer(name, Class)` | `score(self, segments, ctx)`, returning one number per window |
+| An AI model's result as a measurement | `register_batch_transform(name, ...)` | A function that handles many windows together. Use it with `.transform(name)` |
+| A way to choose | `register_method(name, function)` | `f(segments, features, *, seed=0, workers=1, **options)`, returning one number per window. The highest are picked first |
+| A way to drop windows | `register_filter(name, function)` | The same inputs, returning the windows to keep |
+| A check over a whole dataset | `register_analyzer(name, Class)` | `add_batch(batch, ctx)`, then `summary()`. Run it with `.analyze(name)` |
+| A reader for a file format | `register_adapter(name, Class)` | A class with `ticks(path)`, as in [Walkthrough 3](counter-strike.md#2-conversion) |
+| A new kind of saved file | `register_container(name, extension=, writer=, reader=)` | One function to write it and one to read it |
+| Something new in the saved files | `register_encoder(name, Class)` | `timestep(record, ctx)` or `encode_batch(records, ctx)` |
+| Something to do after saving | `@register_publish_hook(name)` | A function that takes the finished save |
+
+A window is called a `Segment` in the code.
+
+## Examples
+
+### A set of steps
+
+This makes a new method called `.lively_days()`:
+
+```python
+from pathlib import Path
+from kuration import input, read_text, register_operator
+
+link = ("https://raw.githubusercontent.com/zhouhaoyi/ETDataset/"
+        "main/ETT-small/ETTh1.csv")
+Path("power.csv").write_text(read_text(link))
+
+@register_operator("mine/lively-days", parameters={
+    "type": "object",
+    "properties": {"at_least": {"type": "number"}},
+    "required": ["at_least"],
+    "additionalProperties": False,
+}, description="Keep days when the temperature moved")
+def lively_days(pipeline, *, at_least):
+    return (
+        pipeline
+        .window(24)
+        .measure("swing", "std", of="OT")
+        .filter("swing", ">=", at_least)
+    )
+
+power = input("power.csv", time="date", hz=1/3600)
+lively = power.lively_days(at_least=2.0)
+kept = lively.sample("top-k", n=1000, weights={"swing": 1.0}).collect().selected
+print(len(kept), "days kept")
+```
+
+```text
+146 days kept
+```
+
+That is the same 146 days as in [Walkthrough 1](electricity.md). `parameters=` lists the settings your add-on takes. A setting that isn't listed is refused.
+
+### A measurement
+
+```python
+import numpy as np
+from kuration import register_metric
+
+@register_metric("mine/hottest-hour")
+def hottest_hour(window):
+    return float(np.nanmax(window.numeric_field("OT")))
+
+hot = (
+    power.window(24)
+    .measure("mine/hottest-hour")
+    .sample("top-k", n=1, weights={"mine/hottest-hour": 1.0})
+    .collect()
+)
+print(hot.selected[0].features)
+```
+
+```text
+{'mine/hottest-hour': 46.00699996948242}
+```
+
+### Something to do after saving
+
+```python
+from kuration import register_publish_hook
+
+@register_publish_hook("mine/tell-me", fatal=False)
+def tell_me(event):
+    print("saved", event.manifest["count"], "files in", Path(event.out_dir).name)
+
+lively.sample("top-k", n=5, weights={"swing": 1.0}).output("five_days", shard_length=24)
+```
+
+```text
+saved 5 files in five_days
+```
+
+It runs after every finished `.output()`, but not after `kur-import`. `fatal=False` means that if your function fails, you get a warning. Otherwise you get an error, though the data is already saved.
+
+To pass a note along, add `.with_metadata("mine", "note", {"why": "test"})` before saving. It arrives in `event.context` and is stored in `config.json`.
+
+The SDK's [`05_custom_operators.py`](https://github.com/aintropy-ai/kuration-sdk/blob/main/examples/05_custom_operators.py) has a longer example.
+
+## Share them as a package
+
+Tell Python where your add-ons are, in your package's `pyproject.toml`:
+
+```toml
+[project.entry-points."kuration.plugins"]
+acme = "acme_kuration.operators"
+```
+
+Anyone who installs your package can then use them. **We haven't tested building such a package.**
+
+Run `kur-plugin-check acme_kuration.operators` first. It wants each add-on to have a name like `acme/thing`, a `description`, `package`, `version` and `install_hint`, and `parameters` with `"additionalProperties": False`.
+
+## Common problems
+
+**`has unknown parameter(s)`.** List the setting in `parameters=`.
+
+**`collide with existing Pipeline attribute(s)`.** Your name is already used by a built-in method, such as `report`. Choose another.
+
+**Two add-ons have the same short name.** Use the long one: `acme/lively-days` is also `.acme__lively_days()`.
+
+**With `workers=` above 1, every recording is skipped.** Put your add-on in its own file and import it, instead of writing it in the script you run.
+
+!!! warning "Add-ons are ordinary Python code"
+    They can do anything your own programs can. Install only those you trust.

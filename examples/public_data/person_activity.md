@@ -135,4 +135,4 @@ Python with `.tag("activity", min_frac=0.02)`.
 - `.measure("activity_entropy", "entropy", of="activity")` turns the label column into a
   selection axis of its own.
 - `.sample("equal", hours=1.0)` budgets by recorded time instead of window count.
-- `docs/strategies.md` covers coverage, group caps, and the other selection knobs.
+- `docs/options.md` covers coverage, group caps, and the other selection knobs.

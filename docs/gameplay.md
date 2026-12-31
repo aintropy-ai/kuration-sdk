@@ -1,0 +1,165 @@
+# Gameplay checks
+
+What the tools for gameplay video need, and how to read their results. To see them in use, start with [Walkthrough 3](counter-strike.md).
+
+Each needs its own install: `kuration-sdk[pixel-shift]`, `[action-state]`, `[collision]` or `[slam]`. `kuration-sdk[gameplay]` has all of them.
+
+## Key presses and the picture
+
+### The data they need
+
+- A column named `frame` with the video, as height × width × 3 colors.
+- A column named `action` with 51 numbers for each moment, in this order:
+
+| Numbers | What they mean |
+|---|---|
+| 11 | Keys, 0 or 1: W, A, S, D, Space, Ctrl, Shift, 1, 2, 3, R |
+| 2 | Left and right mouse button, 0 or 1 |
+| 23 | Mouse left or right. Exactly one is 1: -1000, -500, -300, -200, -100, -60, -30, -20, -10, -4, -2, 0, 2, 4, 10, 20, 30, 60, 100, 200, 300, 500, 1000 |
+| 15 | Mouse up or down. Exactly one is 1: -200, -100, -50, -20, -10, -4, -2, 0, 2, 4, 10, 20, 50, 100, 200 |
+
+The bottom 18% of each picture is ignored, because the weapon and ammunition are drawn there. This was set up for pictures 280 wide and 150 high. Other sizes run, but haven't been tested.
+
+### Measure the movement: `.pixel_shift()`
+
+| Setting | Meaning | Normally |
+|---|---|---|
+| `controls` | Which to measure: `W`, `S`, `A`, `D`, `MOUSE_X_POS`, `MOUSE_X_NEG`, `MOUSE_Y_POS`, `MOUSE_Y_NEG` | All eight |
+| `boundary` | What to do with a press cut off by the start or end of a recording: `"exclude"` it, stop with an `"error"`, or `"assume-inactive"`, which treats the missing part as not pressed | `"exclude"` |
+
+For each control, such as `w`, you get:
+
+| Result | Meaning |
+|---|---|
+| `w_shift_mean`, `w_shift_min`, `w_shift_max` | How many pixels the picture moved |
+| `w_shift_measured` | 1 if there was something to measure. **If it is 0, ignore the numbers above** |
+| `w_n_instances` | How many clean presses were found |
+
+Which way the picture should move, as `expected_sign`:
+
+| Control | Sign | The picture |
+|---|---|---|
+| `W` | 1 | Spreads out from the center |
+| `S` | -1 | Shrinks toward the center |
+| `A`, `MOUSE_X_NEG` | 1 | Moves right |
+| `D`, `MOUSE_X_POS` | -1 | Moves left |
+| `MOUSE_Y_NEG` | 1 | Moves down |
+| `MOUSE_Y_POS` | -1 | Moves up |
+
+### Find mismatches
+
+| | `.score("aintropy/action-state-consistency", ...)` | `.action_state_consistency(...)` |
+|---|---|---|
+| Works on | Data you are choosing from | **Only a dataset you already saved** |
+| Gives you | A number of mismatches per window, so you can reject some | A verdict for each recording |
+
+[Walkthrough 3](counter-strike.md#4-rejected-footage) shows the first. For the second, open the saved dataset and give the names of the two columns:
+
+```py
+import kuration.gameplay
+from kuration import CuratedDatasetAdapter, input
+
+saved = CuratedDatasetAdapter("match_data")
+checked = (
+    input(adapter=saved, schema=saved.schema, sources=saved.sources())
+    .action_state_consistency(baselines=rule, controls=["MOUSE_Y_NEG"],
+                              frames="frame", actions="action")
+)
+result = checked.metadata["gameplay"]["action_state_consistency"]["result"]
+print(result["passed"], result["summary"])
+```
+
+- **Consistent:** at least one press was checked, and all were fine.
+- **Inconsistent:** at least one press broke your rule.
+- **Inconclusive:** there was nothing to check.
+
+In your rule, `min` and `max` are sizes, so they are never negative. `expected_sign` gives the direction.
+
+If you leave out `baselines=` and give only `controls=`, Kuration works out what is normal from your own data. If you have good recordings to compare with, `load_baselines_from_reference()` makes a rule from their measurements.
+
+## Camera path
+
+`slam_reconstruct()` works out where the camera went, using only the video and an AI model. It needs `kuration-sdk[slam]`, a model download and preferably a graphics card. **We haven't run the model.**
+
+```py
+import kuration.gameplay as gameplay
+
+path = gameplay.slam_reconstruct({"match": "match.mp4"}, "camera_path",
+                                 depth_model="da3-base", resume=True)
+clips = path.window(32, stride=16).slam_quality().slam_motion_diversity()
+```
+
+| Setting | Meaning |
+|---|---|
+| `depth_model` | `"da3-base"`, `"da3-large"`, or the full name of a model on Hugging Face |
+| `decoder_options={"frame_skip": 4}` | Use every fourth frame, which is faster |
+| `resume` | Continue where a stopped run left off |
+| `require_gpu` | Refuse to run without a graphics card |
+| `join_video` | Also attach the video, so you can save its frames |
+
+- **Check first** with `gameplay.preflight_slam({"match": "match.mp4"}, "camera_path").render()`. It says what is missing and how to fix it.
+- **Use a path again** without the model: `gameplay.input_slam("camera_path/manifest.json")`.
+- **Try it without a model:** `kur-slam demo` runs on made-up data.
+- `.slam_quality()` scores each window for lost tracking and sudden jumps, and can drop the bad ones. It needs a `tracking_confidence` column from 0 to 1.
+- **From the command line:** `kur-slam run --video match=match.mp4 --out work --depth-model da3-base`.
+
+`.slam_motion_diversity(axis=..., bins=8)` picks windows evenly by one of these:
+
+| `axis` | Meaning |
+|---|---|
+| `slam_path_length` | How far the camera traveled |
+| `slam_displacement` | The straight line from start to end |
+| `slam_motion_efficiency` | How direct the path was: the straight line divided by the distance traveled |
+| `slam_mean_step`, `slam_max_step` | The average and largest move between frames |
+| `slam_turn_degrees` | How much the camera turned in total |
+| `slam_mean_turn_degrees`, `slam_max_turn_degrees` | The average and largest turn between frames |
+| `slam_spatial_extent` | The size of the area covered |
+
+If you already have a camera path, as in [Walkthrough 3](counter-strike.md#camera-path), name its columns `camera_position` and `camera_z_axis`.
+
+**Videos of the same place** should all go in training or all in testing. Otherwise your test isn't fair.
+
+`gameplay.compare_videos(left, right)` plays two videos side by side in a notebook. `gameplay.curate_point_cloud()` thins out a 3D point cloud. **We haven't run either.**
+
+## Wall collisions
+
+There are two checks. Both need the game's map files (`.bsp`, `.glb` or `.nav`), so **we haven't run them on real data.**
+
+### Pushing against a wall: `.collision_directional()`
+
+It finds moments when a player holds a key but doesn't speed up as they should.
+
+| Setting | Meaning | Normally |
+|---|---|---|
+| `map_registry` | Which files belong to each map: `{"de_dust2": ["de_dust2.bsp"]}` | Required |
+| `ramp_models_path` | A file of normal acceleration for each weapon | Required |
+| `default_map` or `map_for_source` | Which map each recording uses | One is required |
+| `proximity` | How close to a wall counts, in game units | 40 |
+| `min_missing_speed` | How much speed must be missing | 40 |
+| `concentration_ratio` | How much of the missing speed must point at the wall | 0.6 |
+
+You make the acceleration file from your own recordings:
+
+```py
+from kuration.gameplay.collision import (
+    fit_ramp_models, load_directional_arrays, save_ramp_models)
+
+runs = [load_directional_arrays(path) for path in recordings]
+models = fit_ramp_models([(run["btn_mask"], run["velocity"], run["hp"], run["weapon"])
+                          for run in runs], min_ramps=5)
+save_ramp_models(models, "ramp_models.json")
+```
+
+Expect to need a lot of recordings. Where there aren't enough, Kuration assumes a normal top speed of 215.
+
+The flagged moments are in `walls.metadata["gameplay"]["directional_collision"]["result"]["summary"]["flagged_ticks"]`.
+
+### What kind of collision: `.collision()`
+
+It tells a head-on hit from a slide along a wall. For each window you get `collision_count`, `head_on_count`, `angled_count`, several slide counts, `max_anomaly_score` and `min_dist_to_wall_hu` (-1 if there is no wall nearby).
+
+It needs `map_for_source`, `map_registry` and `dist_path`, a file describing normal movement. **Kuration has no tool to make that file.**
+
+### Limits
+
+Crouching and walking slowly aren't handled. Holding opposite keys, such as W and S, is never flagged. The wall may also be out of view.

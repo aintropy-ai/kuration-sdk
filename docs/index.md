@@ -10,7 +10,7 @@ Every walkthrough follows the same steps:
 
 1. **Sources:** pull in recordings from your computer or the internet.
 2. **Conversion:** turn every file format into one common format.
-3. **Measured criteria:** cut the recordings into short pieces and measure each one.
+3. **Measured criteria:** cut the recordings into short pieces, called windows, and measure each one.
 4. **Rejected footage:** drop the pieces that fail your limits, and choose among the rest.
 5. **Final outputs:** save the pieces you kept.
 
@@ -29,12 +29,42 @@ Then follow a walkthrough. Each one uses real, public data and shows the real ou
 
 New to Kuration? Start with Electricity. It is the simplest.
 
-[Everything else](more.md) covers live cameras, bigger jobs and writing your own add-ons.
+## Look something up
+
+- **[Everything else](more.md):** bigger jobs, live cameras and ready-made examples.
+- **[Options](options.md):** every setting for measuring, choosing and saving.
+- **[Settings files and commands](settings-files.md):** run a job without writing Python.
+- **[Gameplay checks](gameplay.md):** key presses, camera paths and walls.
+- **[Write your own add-ons](add-ons.md):** add a step, a measurement or a file format.
+- **[Error messages](problems.md):** what went wrong and how to fix it.
+- **[Function list](functions.md):** every function in the code.
 
 ## Install
+
+You need Python 3.11 or newer.
 
 ```bash
 pip install kuration-sdk
 ```
 
-Some features need an optional part, written in brackets, such as `"kuration-sdk[video]"`. Each walkthrough lists what it needs.
+Some features need an optional part, written in brackets, such as `pip install "kuration-sdk[video]"`. Each walkthrough lists what it needs.
+
+| Optional part | What it adds |
+|---|---|
+| `parquet`, `array`, `zarr` | Parquet, HDF5 and Zarr files |
+| `hf`, `s3`, `gcs`, `azure`, `cloud` | Files from Hugging Face, Amazon, Google, Azure and web links |
+| `video` | Video files and live cameras |
+| `methods` | Choosing by similarity, and removing near-copies and oddities |
+| `torch` | Loading into PyTorch |
+| `stats` | Charts |
+| `yaml` | Settings files written in YAML |
+| `cli` | A stricter check for settings files: `kur-validate --json-schema` |
+| `scale` | A limit on memory use |
+| `ray` | Spreading work over many computers |
+| `pixel-shift`, `action-state`, `collision`, `slam`, `slam-viz` | One gameplay feature each |
+| `gameplay` | All the gameplay features |
+| `all` | Everything |
+
+## Get help
+
+[Ask a question or report a problem](https://github.com/aintropy-ai/kuration-sdk/issues) on GitHub. For a security problem, follow the [security page](https://github.com/aintropy-ai/kuration-sdk/blob/main/SECURITY.md) instead.

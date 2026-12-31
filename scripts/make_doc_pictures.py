@@ -6,7 +6,7 @@ power.csv (electricity), people/*.csv (people) and match.npy (Counter-Strike).
     python scripts/make_doc_pictures.py <that folder>
 
 match.npy is a pickle file, which can run code when opened. Only use the file named in the
-Counter-Strike walkthrough. Needs matplotlib and Pillow.
+Counter-Strike walkthrough. Needs matplotlib.
 """
 from __future__ import annotations
 
@@ -19,7 +19,6 @@ import matplotlib
 matplotlib.use("svg")
 import matplotlib.pyplot as plt
 import numpy as np
-from PIL import Image, ImageDraw
 
 from kuration import input
 
@@ -77,11 +76,12 @@ def electricity():
 
 def people():
     pieces = (input(str(DATA / "people" / "*.csv"), time="timestamp", entity="sensor", hz=37)
-              .window(2, unit="seconds").measure("motion", "std", of="z"))
+              .window(2, unit="seconds")
+              .measure("motion", "std", of="z", scope="per_entity_mean"))
 
     def chosen(**floor):
         result = (pieces.tag("activity", **floor).bin("motion", bins=6)
-                  .sample("equal", n=100).collect())
+                  .sample("equal", n=40).collect())
         count = lambda group: Counter(  # noqa: E731
             tag.removeprefix("activity:") for piece in group for tag in piece.tags)
         return count(result.all_segments), count(result.selected)
@@ -96,7 +96,7 @@ def people():
         values = [counts[name] for name in names]
         axes.barh(rows, values, 0.6, color=BLUE)
         for row, value in zip(rows, values, strict=True):
-            axes.text(value + 0.7, row, value if value else "0  lost", va="center",
+            axes.text(value + 0.3, row, value if value else "0  lost", va="center",
                       color=INK if value else RED, fontweight="normal" if value else "bold")
         axes.set_title(title)
         axes.set_yticks(rows, [name.capitalize() for name in names])
@@ -113,7 +113,7 @@ def counter_strike():
     axes.plot(*path[:first + 1].T, color=BLUE, linewidth=2, label="Kept")
     axes.plot(*path[last - 1:992].T, color=BLUE, linewidth=2)
     axes.plot(*path[first:last].T, color=RED, linewidth=2, linestyle=(0, (4, 2)), label="Rejected")
-    for index, words, offset in [(0, "start", (8, 4)), (199, "dies, 12.4 s", (8, -14)),
+    for index, words, offset in [(0, "start", (8, 4)), (200, "dies, 12.5 s", (8, -14)),
                                  (248, "comes back, 15.5 s", (8, 10)), (991, "end", (8, 4))]:
         axes.scatter(*path[index], s=45, color=INK, edgecolor=PAPER, linewidth=1.5, zorder=3)
         axes.annotate(words, path[index], xytext=offset, textcoords="offset points")
@@ -122,17 +122,47 @@ def counter_strike():
     axes.legend(frameon=False, loc="lower left", bbox_to_anchor=(0, 1), ncols=2)
     save(figure, "counter-strike-path.svg")
 
-    sheet = Image.new("RGB", (2 * 560 + 20, 300 + 30), PAPER)
-    draw = ImageDraw.Draw(sheet)
-    for column, (index, words) in enumerate([(27, "Before"), (28, "After: 1/16 second later")]):
-        picture = Image.fromarray(recording[index, 0][:, :, ::-1].copy()).resize((560, 300))
-        sheet.paste(picture, (column * 580, 30))
-        draw.text((column * 580, 6), words, fill=INK, font_size=17)
-    sheet.save(OUT / "counter-strike-mismatch.png", optimize=True)
+    figure, both = plt.subplots(1, 2, figsize=(8, 2.9))
+    for axes, title, start, end, color in [
+            (both[0], "Expected: the picture moves down", 0.72, 0.28, BLUE),
+            (both[1], "Measured: it moved up by 1 pixel", 0.28, 0.72, RED)]:
+        axes.add_patch(plt.Rectangle((0.08, 0.06), 0.84, 0.88, fill=False, edgecolor=GRAY,
+                                     linewidth=1.5))
+        axes.annotate("", xy=(0.5, end), xytext=(0.5, start),
+                      arrowprops={"arrowstyle": "-|>", "color": color, "linewidth": 3,
+                                  "mutation_scale": 26})
+        axes.set(xlim=(0, 1), ylim=(0, 1), title=title)
+        axes.axis("off")
+    save(figure, "counter-strike-mismatch.svg")
+
+
+def conversion():
+    figure, axes = plt.subplots(figsize=(8, 3.6))
+    box = {"boxstyle": "round,pad=0.45", "facecolor": PAPER, "edgecolor": GRAY}
+    names = ["CSV", "JSON", "JSON Lines", "Parquet", "NPZ", "HDF5"]
+    for name, height in zip(names, np.linspace(0.93, 0.07, len(names)), strict=True):
+        axes.text(0.1, height, name, ha="center", va="center", bbox=box)
+        axes.annotate("", xy=(0.4, 0.5 + (height - 0.5) * 0.3), xytext=(0.2, height),
+                      arrowprops={"arrowstyle": "-|>", "color": GRAY})
+    axes.text(0.49, 0.5, "Kuration", ha="center", va="center", color=PAPER, fontweight="bold",
+              bbox={"boxstyle": "round,pad=1.1", "facecolor": BLUE, "edgecolor": BLUE})
+    axes.annotate("", xy=(0.68, 0.5), xytext=(0.59, 0.5),
+                  arrowprops={"arrowstyle": "-|>", "color": GRAY})
+    rows = [("HUFL", "5.8, 5.7, 5.2, ..."), ("OT", "30.5, 27.8, 27.8, ..."),
+            ("_present", "yes, yes, yes, ...")]
+    axes.text(0.7, 0.8, "The same layout every time", fontweight="bold")
+    for (name, values), height in zip(rows, [0.62, 0.48, 0.34], strict=True):
+        axes.text(0.7, height, name)
+        axes.text(0.82, height, values, color=SOFT)
+    axes.text(0.7, 0.18, "The date column is removed", color=RED)
+    axes.set(xlim=(0, 1.06), ylim=(0, 1))
+    axes.axis("off")
+    save(figure, "conversion.svg")
 
 
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
+    conversion()
     electricity()
     people()
     counter_strike()

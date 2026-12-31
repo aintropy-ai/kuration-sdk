@@ -12,15 +12,16 @@ What Kuration can read, and from where. For a worked example, see [Walkthrough 1
 | Google Cloud Storage | `input("gs://bucket/clips/*.csv")` | `kuration-sdk[gcs]` |
 | Azure Blob Storage | `input("az://container/clips/*.csv")` | `kuration-sdk[azure]` |
 | A direct web link to one file | `input("https://example.com/run.csv")` | `kuration-sdk[cloud]` and `aiohttp` |
+| A Hugging Face dataset by name | [`HuggingFaceAdapter`](#hugging-face-datasets) | `kuration-sdk[hf]` |
 | A live camera | `input("rtsp://camera/stream", duration=60)` | `kuration-sdk[video]` |
 | Data already in Python | `input(rows)`, with a list of rows or a pandas table | None |
-| A dataset Kuration made earlier | `CuratedDatasetAdapter("training_data")` | None for NPZ and JSON |
+| A dataset Kuration made earlier | [`CuratedDatasetAdapter`](options.md#read-saved-data) | None for NPZ and JSON |
 
 How each one is pulled in:
 
 - **Files stored online:** Kuration reads them over the internet each time you run it. For formats that need a real file, such as Parquet, it downloads a temporary copy and deletes it afterward.
 - **Private cloud storage:** it uses the sign-in already set up on your computer for that service.
-- **Live cameras:** it first records the camera to a video file for the number of seconds you choose, then treats that file like any other video.
+- **Live cameras:** it first records the camera to a video file for the number of seconds you choose, then treats that file like any other video. See [Live cameras](more.md#live-cameras).
 - **Web links:** the link must end in a file ending Kuration knows, such as `.csv`.
 
 ## Websites
@@ -59,6 +60,54 @@ There are two ways to convert. `input()` converts data as it reads it. `kur-impo
 
 For any other format, [write a small reader](counter-strike.md#2-conversion).
 
+## How Kuration reads a table
+
+Kuration looks at the first 200 rows and works out what each column is:
+
+- **Numbers** stay numbers.
+- **Text**, `True` and `False` become labels.
+- **A list of numbers in one cell** becomes one column with several parts.
+- **The time column** is one named `t`, `time`, `timestamp`, `ts`, `step`, `frame` or `tick`.
+- **The column that tells people or objects apart** is one named `entity`, `entity_id`, `id`, `agent`, `player`, `device` or `object`.
+- **The sample rate** comes from the usual gap between times, if the times are numbers.
+
+If it guesses wrong, tell it:
+
+| Setting | Example |
+|---|---|
+| `time` | `time="date"` |
+| `entity` | `entity="sensor"` |
+| `hz` | `hz=20` |
+| `kinds` | `kinds={"zone": "categorical"}` treats a number column as labels. `"scalar"` treats `True` and `False` as numbers |
+| `sample` | `sample=5000` looks at more rows |
+
+Each file is one recording. That is also true for a folder of Parquet files, unless you add `source_per="dataset"`.
+
+From Python, pass a list of rows, a dictionary of columns or a pandas table. For several recordings, name each one: `input({"run1": rows, "run2": more_rows})`.
+
+## Hugging Face datasets
+
+`hf://` links open one file at a time. To open a whole dataset by name, use `HuggingFaceAdapter`. You must say what its columns mean. **We haven't run this example:**
+
+```py
+from kuration import HuggingFaceAdapter, SchemaSpec, input
+
+schema = SchemaSpec.from_dict({"name": "robot", "sample_hz": 10, "fields": {
+    "speed": {"kind": "scalar"}}})
+reader = HuggingFaceAdapter(schema, dataset="owner/name", split="train",
+                            fields={"speed": "speed"}, time_column="timestamp")
+robot = input(adapter=reader, schema=schema, sources=reader.sources())
+```
+
+For robot datasets in the **LeRobot** format (versions 2 and 3), one command writes the whole settings file. It reads only the dataset's description, and refuses datasets it can't handle:
+
+```text
+kur-hub-export owner/name --out request
+kur-curate request/job.json
+```
+
+Neither has been tested for these docs. For datasets that need permission, set `HF_TOKEN` to your Hugging Face access key first.
+
 ## Common problems
 
 **`cannot infer an adapter`.** Kuration doesn't know this file ending. Check the table above.
@@ -68,5 +117,7 @@ For any other format, [write a small reader](counter-strike.md#2-conversion).
 **`contain '.'`.** Column names can't have a dot in them. Many robot datasets on Hugging Face use names such as `observation.state`. Rename those columns first.
 
 **`remote import source ... cannot be generation-pinned`.** `kur-import` works only with files on your computer. Download the file first, or use `input()`.
+
+For other messages, see [Error messages](problems.md).
 
 Next: [Walkthrough 1: Electricity](electricity.md)

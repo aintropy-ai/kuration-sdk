@@ -54,8 +54,8 @@ from kuration import input
 people = input("people/*.csv", time="timestamp", entity="sensor", hz=37)
 ```
 
-- `entity="sensor"` says which column tells the four sensors apart. Kuration keeps each one separate.
-- `hz=37` is the sample rate. The four sensors together give about 37 readings a second.
+- `entity="sensor"` says which column tells the four sensors apart.
+- `hz=37` is the sample rate. The four sensors together give roughly 37 readings a second. There are gaps, so the true average is about 30, and a "2-second" window really covers about 2.4 seconds.
 
 ### Sample run
 
@@ -107,6 +107,14 @@ A01,020-000-032-221,633790226052091205,27.05.2009 14:03:25:210,4.359101295471191
 020-000-032-221 height 0.97 walking
 ```
 
+Inside a window, those readings form this grid. A dash means that sensor had no reading at that moment:
+
+| Moment | Ankle | Belt or chest | Belt or chest | Fourth sensor |
+|---|---|---|---|---|
+| 1 | 0.51 | – | – | – |
+| 2 | – | 1.34 | – | – |
+| 3 | – | – | 0.97 | – |
+
 Labels such as `walking` stay as text while you measure and choose.
 
 ### Common problems
@@ -117,7 +125,7 @@ Labels such as `walking` stay as text while you measure and choose.
 
 ### What happens
 
-We cut the recordings into 2-second pieces, measure how much each one moves, and note which activities it contains.
+We cut the recordings into 2-second windows, measure how much the sensors move in each, and note which activities it contains. This page calls the windows "pieces".
 
 ### The code
 
@@ -125,13 +133,14 @@ We cut the recordings into 2-second pieces, measure how much each one moves, and
 pieces = (
     people
     .window(2, unit="seconds")
-    .measure("motion", "std", of="z")
-    .measure("sway", "std", of="x")
+    .measure("motion", "std", of="z", scope="per_entity_mean")
+    .measure("sway", "std", of="x", scope="per_entity_mean")
     .tag("activity")
 )
 ```
 
 - `"motion"` is how much the height varies. `"sway"` is the same for side-to-side position.
+- **`scope="per_entity_mean"`** measures each sensor by itself, then takes the average. Without it, Kuration mixes all four together. The result would mostly show that a chest is higher than an ankle, not that the person moved.
 - `.tag("activity")` marks each piece with every activity label found inside it.
 
 ### Sample run
@@ -142,9 +151,11 @@ Count how many pieces contain each activity:
 from collections import Counter
 
 def count_activities(chosen):
-    return Counter(tag.removeprefix("activity:") for piece in chosen for tag in piece.tags)
+    return Counter(tag.removeprefix("activity:")
+                   for piece in chosen for tag in piece.tags)
 
-everything = pieces.sample("top-k", n=5000, weights={"motion": 1.0}).collect().all_segments
+result = pieces.sample("top-k", n=5000, weights={"motion": 1.0}).collect()
+everything = result.all_segments
 print(len(everything), "pieces")
 for activity, count in count_activities(everything).most_common():
     print(f"{count:>4}  {activity}")
@@ -166,6 +177,23 @@ for activity, count in count_activities(everything).most_common():
 ```
 
 A piece can contain two activities, such as `walking` and then `falling`, so the counts add up to more than the total.
+
+Does `motion` make sense? Compare pieces that contain just one activity:
+
+```python
+for activity in ["sitting", "walking", "standing up from lying"]:
+    values = [piece.features["motion"] for piece in everything
+              if piece.tags == {f"activity:{activity}"}]
+    print(f"{activity:<24}{sum(values) / len(values):.2f}")
+```
+
+```text
+sitting                 0.09
+walking                 0.15
+standing up from lying  0.21
+```
+
+Sitting moves least and standing up moves most, as it should.
 
 Text columns can also be measured with `"count"`, `"nunique"` (how many different labels) and `"entropy"` (how mixed they are).
 
@@ -194,7 +222,7 @@ Kuration stores labels as number codes, and -1 means that sensor had no reading 
 
 ### Common problems
 
-**My function never runs.** Kuration works out your measurement only when a limit or a ranking uses it.
+**My function never runs.** Kuration works out your measurement only when something uses it, such as a limit, a ranking or `.bin()`.
 
 ## 4. Rejected footage
 
@@ -204,26 +232,26 @@ We can keep only a few pieces, so most get left out. The danger is losing a rare
 
 ### The code
 
-Pick 100 pieces with an even mix of low and high motion:
+Pick 40 pieces with an even mix of low and high motion:
 
 ```python
-plain = pieces.bin("motion", bins=6).sample("equal", n=100).collect().selected
+plain = pieces.bin("motion", bins=6).sample("equal", n=40).collect().selected
 missing = set(count_activities(everything)) - set(count_activities(plain))
 print("lost completely:", sorted(missing))
 ```
 
 ```text
-lost completely: ['on all fours', 'sitting down', 'standing up from sitting']
+lost completely: ['sitting down', 'standing up from sitting on the ground']
 ```
 
-An even mix of motion isn't an even mix of activities. Now ask for at least 5% of every activity:
+An even mix of motion isn't an even mix of activities. Now ask that each activity appear in at least 5% of the pieces. That is 2 of the 40:
 
 ```python
 balanced = (
     pieces
     .tag("activity", min_frac=0.05)
     .bin("motion", bins=6)
-    .sample("equal", n=100)
+    .sample("equal", n=40)
 )
 chosen = balanced.collect().selected
 missing = set(count_activities(everything)) - set(count_activities(chosen))
@@ -235,25 +263,29 @@ print("falling:", count_activities(chosen)["falling"], "of", len(chosen))
 
 ```text
 lost completely: []
-falling: 5 of 100
+falling: 2 of 40
 ```
 
-![Pieces per activity among 100 chosen, without and with the 5% minimum.](pictures/people-activities.svg)
+![Pieces per activity among 40 chosen, without and with the 5% minimum.](pictures/people-activities.svg)
+
+The minimum doesn't add extra falls. It stops an activity from disappearing. To get more falls, raise the minimum, or rank by the `falling` measurement from the last section.
+
+If you ask for more than can fit, such as 50% of each activity in 20 pieces, some will still be missing. Check the counts afterward.
 
 ### Other ways to choose
 
 ```python
-import kuration.selection
-
 choices = {
     "random, favoring motion": pieces.sample("weighted", n=100, weights={"motion": 1.0}),
-    "as varied as possible": pieces.diverse_subset(features=["motion", "sway"], count=100),
+    "as varied as possible": pieces.diverse_subset(
+        features=["motion", "sway"], count=100),
     "no near-copies": pieces.bin("motion", bins=6).bin("sway", bins=6)
                             .filter("dedup").sample("equal", n=100),
 }
 for name, choice in choices.items():
     result = choice.collect().selected
-    print(f"{name:<25}{len(result)} pieces, {len(count_activities(result))} of 11 activities")
+    found = len(count_activities(result))
+    print(f"{name:<25}{len(result)} pieces, {found} of 11 activities")
 ```
 
 ```text
@@ -262,7 +294,7 @@ as varied as possible    100 pieces, 11 of 11 activities
 no near-copies           100 pieces, 11 of 11 activities
 ```
 
-All three happened to keep every activity here, but none of them promises to. Only `min_frac` does.
+Only `min_frac` aims to keep every activity. The others may or may not. [Options](options.md#ways-to-choose) lists every way to choose, and some [shortcuts](options.md#shortcuts).
 
 ### Ask for hours instead
 
@@ -280,18 +312,28 @@ print("made of:", budget["items_admitted"], "whole recordings of one sensor")
 
 ```text
 asked for: 720.0 seconds
-saved: 889 seconds
+saved: 852 seconds
 made of: 5 whole recordings of one sensor
 ```
 
-It stops after the recording that passes the target, so you get a little more than you asked for. Each sensor's time is counted separately.
+It stops after the recording that passes the target, so you can get a lot more than you asked for. Each sensor's time is counted separately.
 
-### Shortcuts
+To save only short stretches, add `span_seconds=`. Then you get the best 4 seconds at a time, and land close to the target:
 
-`import kuration.selection` adds `.diverse_subset()`, plus two ready-made shortcuts:
+```python
+saved = timed.output("short_stretches", include=["x", "y", "z"], shard_length=74,
+                     span_seconds=4)
+budget = saved["results"]["budget"]
+print("saved:", round(budget["admitted_seconds"]["train"]), "seconds")
+print("made of:", budget["items_admitted"], "stretches")
+```
 
-- **`.balanced_selector()`** measures, groups and picks evenly in one step.
-- **`.rare_event_coverage()`** favors pieces where a number column is often not zero, such as an alarm that is 0 or 1. For text labels, use `.tag(min_frac=...)`.
+```text
+saved: 721 seconds
+made of: 182 stretches
+```
+
+For training and test data together, use `.sample("equal", hours=10, test_hours=1).split()`.
 
 ### Compare two ways
 
@@ -308,8 +350,8 @@ for name, arm in compared["arms"].items():
 ```
 
 ```text
-most motion: average motion 0.60
-even motion: average motion 0.31
+most motion: average motion 0.35
+even motion: average motion 0.14
 ```
 
 ### Recordings that can't be read
@@ -368,7 +410,6 @@ saved = (
     balanced
     .group(person)
     .split(test=0.2)
-    .expect(min_sources=5)
     .output("people_data", include=["x", "y", "z"], shard_length=74)
 )
 print(dict(saved["results"]))
@@ -376,16 +417,15 @@ print(dict(saved["results"]))
 
 - `.split(test=0.2)` sets aside about a fifth of the recordings. A whole recording always stays on one side.
 - `.group(person)` spreads the test recordings across all five people. The function gets a file name such as `people/A01.csv` and returns `A`.
-- `.expect(min_sources=5)` is a rule: the result must come from at least 5 recordings.
-- `include=` picks the columns to save. `shard_length=74` is 2 seconds at 37 readings a second.
-
-```text
-{'shards': 400, 'selected': 100, 'segments_total': 2215, 'sources_skipped': 0, 'n_train': 19, 'n_test': 5}
-```
-
-There are more files than pieces because each of the four sensors gets its own file.
+- `include=` picks the columns to save. `shard_length=74` is one window: 2 seconds at 37 readings a second.
 
 ### Sample run
+
+```text
+{'shards': 160, 'selected': 40, 'segments_total': 2215, 'sources_skipped': 0, 'n_train': 14, 'n_test': 5}
+```
+
+There are more files than pieces because each of the four sensors gets its own file. `n_train` and `n_test` count recordings that have at least one chosen piece, so they add up to fewer than 25.
 
 See which recordings went where:
 
@@ -418,9 +458,9 @@ analyzer kuration/split-leakage: PASS
 {
   "passed": true,
   "check_groups": true,
-  "observations": 400,
-  "unique_assignments": 24,
-  "sources": 24,
+  "observations": 160,
+  "unique_assignments": 19,
+  "sources": 19,
   "groups": 0,
   "splits": [
     "test",
@@ -432,7 +472,58 @@ analyzer kuration/split-leakage: PASS
 }
 ```
 
-`source_leaks` lists recordings found on both sides. Empty means none.
+`source_leaks` lists recordings found on both sides. Empty means none. `observations` is the number of files it checked.
+
+### Set your own rules
+
+`.expect()` sets a rule, and `.review()` checks it. If the result breaks the rule, you get an error:
+
+```python
+try:
+    balanced.expect(min_sources=30).review()
+except Exception as problem:
+    print(problem)
+```
+
+```text
+quality gates failed: min_sources
+```
+
+We asked for at least 30 recordings and there are only 25. **`.output()` doesn't check rules**, so call `.review()` before you save. To check a folder you already saved, put the rules in a file and run `kur-check people_data --policy rules.json`.
+
+### Save the labels too
+
+A model needs numbers, so give each activity one:
+
+```python
+names = sorted(count_activities(everything))
+codes = {name: number for number, name in enumerate(names)}
+
+number = {"dtype": "float32", "shape": []}
+balanced.output("people_labeled", spec={
+    "container": "npz",
+    "shard_length": 74,
+    "modalities": {
+        "x": {**number, "source": "field:x"},
+        "y": {**number, "source": "field:y"},
+        "z": {**number, "source": "field:z"},
+        "activity": {"dtype": "int64", "shape": [], "source": "vocab:activity"},
+    },
+    "vocabs": {"activity": codes},
+})
+data = next(iter(iter_shards("people_labeled")))
+print({name: values.shape for name, values in data.items()})
+print("activity codes:", sorted(set(data["activity"].tolist())))
+print("what they mean:", [names[code] for code in sorted(set(data["activity"].tolist()))])
+```
+
+```text
+{'x': (74,), 'y': (74,), 'z': (74,), 'activity': (74,), '_present': (74,)}
+activity codes: [0, 9]
+what they mean: ['falling', 'standing up from sitting on the ground']
+```
+
+`spec=` spells out exactly what to save. `vocab:activity` means "look up this label's number in `vocabs`". Keep `codes` somewhere safe, so you can turn the numbers back into labels.
 
 ### Run it from a settings file
 
@@ -451,13 +542,13 @@ kur-validate job.json
 OK: kind=curate  schema=inferred  sources=25
 ```
 
-Then run `kur-curate job.json`. The starting file doesn't know that falls matter to you, so open it and add your own rules. YAML files work too.
+Then run `kur-curate job.json`. It saves 2-second pieces, not whole recordings, because `kur-init` sets that up for you. The starting file doesn't know that falls matter to you, so open it and add your own rules. [Settings files](settings-files.md) explains every field. YAML files work too, with `kuration-sdk[yaml]` installed.
 
 ### Common problems
 
 **There is no test data.** Everything goes to `train` unless you add `.split()`.
 
-**A text column is missing.** Text is left out of saved files by default, because a model can't train on it directly.
+**A text column is missing.** Text is left out of saved files unless you turn it into numbers, as in [Save the labels too](#save-the-labels-too).
 
 ## About the data
 

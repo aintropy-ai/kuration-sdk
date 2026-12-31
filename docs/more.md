@@ -30,6 +30,8 @@ print(picked.output("sixty_days", shard_length=24)["results"]["shards"], "files 
 
 `workers=4` lets Kuration work on four recordings at once. It helps when you have many recordings. With one file, as here, nothing gets faster.
 
+In a script, put your code under `if __name__ == "__main__":`. Each worker starts by opening your script again, and without that line you can get an error (`BrokenProcessPool`).
+
 To spread the work over many computers, install `kuration-sdk[ray]` and use `.options(executor="ray")`. Ray is a separate tool that runs Python across machines.
 
 ### Continue after a stop
@@ -48,11 +50,11 @@ print(again["results"]["shards"], "files saved")
 726 files saved
 ```
 
-`hours=` saves whole recordings. This table is a single recording, so all of it is saved: 725 full days and one part day.
+`hours=` saves whole recordings, unless you add `span_seconds=`. This table is a single recording, so all of it is saved: 725 full days and one part day.
 
 You can only continue the same job. If you change a setting, Kuration refuses. Use a new folder instead.
 
-`kur-checkpoint` lists, checks and clears saved progress.
+`kur-checkpoint list long_job/.kuration/checkpoints` shows saved progress.
 
 ### Recordings too big for memory
 
@@ -66,95 +68,27 @@ input("rtsp://camera/stream", duration=60)
 
 This records the camera for 60 seconds to a video file, then reads the file. It needs `kuration-sdk[video]`. **We haven't run this example**, because it needs a camera.
 
-## Your own add-ons
+- **To keep the video,** add `record_to="recordings"`. Otherwise it is deleted when Python closes.
+- **For several cameras at once,** give a list: `input([camera_1, camera_2], duration=60)`.
+- **To record without choosing anything,** use `record_stream("rtsp://camera/stream", "door.mp4", duration=60)`.
+- Sound isn't recorded.
+- If a camera stops partway, you keep what was recorded, with a warning. If it never answers, you get an error.
+- If a password in the link has a special character, write it as a code: `@` is `%40`, `#` is `%23` and `/` is `%2F`.
 
-If you repeat the same steps often, give them a name. This makes a new method called `.lively_days()`:
+## Ready-made examples
 
-```python
-from kuration import register_operator
+The SDK comes with scripts you can run and change. Most of them make their own small data, so there is nothing to download:
 
-@register_operator("mine/lively-days", parameters={
-    "type": "object",
-    "properties": {"at_least": {"type": "number"}},
-    "required": ["at_least"],
-}, description="Keep days when the temperature moved")
-def lively_days(pipeline, *, at_least):
-    return (
-        pipeline
-        .window(24)
-        .measure("swing", "std", of="OT")
-        .filter("swing", ">=", at_least)
-    )
-
-lively = input("power.csv", time="date", hz=1/3600).lively_days(at_least=2.0)
-kept = lively.sample("top-k", n=1000, weights={"swing": 1.0}).collect().selected
-print(len(kept), "days kept")
-```
-
-```text
-146 days kept
-```
-
-That is the same 146 days as in Walkthrough 1. The SDK's [`05_custom_operators.py`](https://github.com/aintropy-ai/kuration-sdk/blob/main/examples/05_custom_operators.py) shows an add-on that calculates something new. If you share add-ons as a package, `kur-plugin-check` tests that Kuration can load them.
-
-## Commands
-
-You can do most jobs from the command line. Add `--help` to any command to see its options.
-
-| Command | What it does |
+| Script | What it shows |
 |---|---|
-| `kur-infer` | Shows what Kuration works out about a file |
-| `kur-init` | Writes a starting settings file |
-| `kur-validate` | Checks a settings file |
-| `kur-explain` | Describes what a settings file will do, without reading the data |
-| `kur-preview` | Tries a settings file on a small sample |
-| `kur-curate` | Runs a settings file |
-| `kur-experiment` | Compares several ways of choosing |
-| `kur-import` | Converts everything and rejects nothing |
-| `kur-inspect` | Shows what a saved dataset holds |
-| `kur-stats`, `kur-report` | Summarize a dataset |
-| `kur-check` | Tests a saved dataset against your rules |
-| `kur-diff` | Compares two saved datasets |
-| `kur-export` | Copies a saved dataset out as plain files |
-| `kur-hub-export` | Prepares a job for a Hugging Face dataset |
-| `kur-list`, `kur-describe` | Show the installed parts, and explain one |
-| `kur-checkpoint` | Lists, checks and clears saved progress |
-| `kur-migrate` | Updates an old settings file |
-| `kur-plugin-check` | Tests your add-ons |
-| `kur-slam` | Works out a camera's path from video |
+| [`quickstart.py`](https://github.com/aintropy-ai/kuration-sdk/blob/main/examples/quickstart.py) | The shortest complete job |
+| [`03_compare_strategies.py`](https://github.com/aintropy-ai/kuration-sdk/blob/main/examples/03_compare_strategies.py) | Comparing several ways of choosing |
+| [`05_custom_operators.py`](https://github.com/aintropy-ai/kuration-sdk/blob/main/examples/05_custom_operators.py) | Writing add-ons |
+| [`07_action_state_consistency.py`](https://github.com/aintropy-ai/kuration-sdk/blob/main/examples/07_action_state_consistency.py) | Checking key presses against the picture |
+| [`public_data`](https://github.com/aintropy-ai/kuration-sdk/tree/main/examples/public_data) | The three datasets from the walkthroughs, and a fourth |
 
-For example, list the ways of choosing pieces:
+## Upgrading
 
-```bash
-kur-list methods
-```
+Kuration is still before version 1.0, so some things change between versions. The [changelog](https://github.com/aintropy-ai/kuration-sdk/blob/main/CHANGELOG.md) lists what changed. `kur-migrate` updates old settings files.
 
-```text
-cluster-balanced             
-dsir                         
-facility-location            
-filter                       
-k-center                     
-rare                         
-target-distribution          
-top-k                        
-typical                      
-uniform-bins                 
-weighted                     
-```
-
-| Method | What it picks |
-|---|---|
-| `top-k` | The highest scores |
-| `weighted` | Random pieces, favoring high scores |
-| `uniform-bins` | The same number from each group. `"equal"` is a shorter name for it |
-| `target-distribution` | A share from each group, which you choose |
-| `rare` | Pieces unlike most others |
-| `typical` | Pieces most like the others |
-| `cluster-balanced` | An even number from each set of similar pieces |
-| `k-center` | Pieces as different from each other as possible |
-| `facility-location` | A small set that represents everything |
-| `dsir` | A random mix, balanced across several measurements at once |
-| `filter` | Everything that passes your limits |
-
-Some of these need `kuration-sdk[methods]`.
+Next: [Options](options.md)

@@ -45,6 +45,10 @@ print(round(Path("match.npy").stat().st_size / 1_000_000), "MB")
 128 MB
 ```
 
+### Common problems
+
+**The download stopped partway.** Delete the unfinished `match.npy` and run the code again. Otherwise the code sees the file and thinks it is complete.
+
 ## 2. Conversion
 
 ### What happens
@@ -63,7 +67,8 @@ frame, info, _, action = recording[100, :4]
 
 print(len(recording), "moments")
 print("frame:", frame.shape)
-print("position:", [round(info[name]) for name in ["localpos1", "localpos2", "localpos3"]])
+place = [info[name] for name in ["localpos1", "localpos2", "localpos3"]]
+print("position:", [round(number) for number in place])
 print("looking:", round(info["viewangle_xy"]), "degrees")
 print("keys:", info["tp_wasd"])
 print("action:", action.shape)
@@ -78,9 +83,14 @@ keys: ['w', 'a']
 action: (51,)
 ```
 
+The recording has 16 moments a second, so 1,000 moments is about a minute.
+
 `frame` is a picture 150 pixels high and 280 wide. `action` holds the same key presses and mouse moves as 51 numbers, the layout the video checks expect.
 
-Now the reader. `schema` says what each column means, and `ticks` returns the moments:
+Now the reader. It has two parts:
+
+- **`schema`** lists the columns and says what each one means. A `scalar` is one number, and a `vector` is several numbers that belong together. `semantics` marks a special meaning, such as a position.
+- **`ticks`** goes through the file and hands over one moment at a time. Kuration calls a moment a `Tick`. Each one has a time and the readings for every person or object. We have one, which we call `player`.
 
 ```python
 from kuration import SchemaSpec, Tick, input
@@ -113,25 +123,28 @@ class MatchReader:
                 "action": action,
             }})
 
-match = input(adapter=MatchReader(), schema=MatchReader.schema, sources=["match.npy"])
+match = input(adapter=MatchReader(), schema=MatchReader.schema,
+              sources=["match.npy"])
 ```
 
 - **A position** joins three numbers into one place, which speed needs.
-- **An angle** is marked as `angular`, so turning from 359° to 1° counts as 2° and not 358°.
+- **An angle** is marked as `angular`, so when you measure turning, going from 359° to 1° counts as 2° and not 358°.
 - **A bitmask** is one number that holds several on/off buttons. Here 1 is forward, 2 is left, 4 is back and 8 is right, so 3 means forward and left together.
 
 With an ordinary table, you don't need a reader. Say the same things after `input()`:
 
 ```py
-input("moves.csv")
+moves = (
+    input("moves.csv", hz=16)
     .as_position("position", dims=["x", "y", "z"])
     .as_angular("looking")
     .as_bitmask("buttons", bits={"forward": 1, "left": 2, "back": 4, "right": 8})
+)
 ```
 
 ### Add the video
 
-Kuration joins a normal video file to the rows. This dataset stores its frames in the `.npy` file, so save them as a video first:
+Kuration joins a normal video file to the rows. This dataset stores its frames in the `.npy` file, so we save them as a video first. You can copy this part as it is. It is ordinary video-writing code and has nothing to do with Kuration:
 
 ```python
 import av
@@ -143,7 +156,8 @@ with av.open("match.mp4", "w") as video:
     stream.codec_context.options = {"crf": "12"}
     for frame in recording[:, 0]:
         picture = frame[:, :, ::-1].copy()   # stored as blue, green, red
-        video.mux(stream.encode(av.VideoFrame.from_ndarray(picture, format="rgb24")))
+        image = av.VideoFrame.from_ndarray(picture, format="rgb24")
+        video.mux(stream.encode(image))
     video.mux(stream.encode())
 
 filmed = match.join_video({"match.npy": "match.mp4"}, on="frame_index")
@@ -151,7 +165,13 @@ filmed = match.join_video({"match.npy": "match.mp4"}, on="frame_index")
 
 `on="frame_index"` means row 1 goes with frame 1, row 2 with frame 2, and so on.
 
-If you already have an `.mp4` and a table, skip all of this: `input("moves.csv").join_video("game.mp4")`. By default it matches them by time.
+If you already have an `.mp4` and a table, you only need the last step:
+
+```py
+moves.join_video({"moves.csv": "game.mp4"}, tolerance=0.05)
+```
+
+The first part says which video belongs to which table. Without `on=`, Kuration matches them by time and takes the nearest frame. `tolerance=0.05` means a frame may be at most 0.05 seconds away. If a row has no frame that close, you get an error. Add `mismatch="drop"` to leave such rows out instead.
 
 ### Sample run
 
@@ -170,17 +190,17 @@ These match the raw values above: buttons 3 is `w` and `a` together.
 
 ### Common problems
 
-**Every speed is 0.** `.as_position()` doesn't work with your own reader, and there is no error message. Put `"semantics": "position"` in the reader's schema, as above.
+**Every speed is 0.** With your own reader, `.as_position()` can't join separate `x`, `y` and `z` columns, and there is no error message. Put `"semantics": "position"` in the reader's schema, as above.
 
 **The colors look wrong.** Some datasets store colors as blue, green, red instead of red, green, blue. Flip them, as `[:, :, ::-1]` does here.
 
-**The video and table have different lengths.** Kuration stops with an error instead of guessing. Trim the longer one.
+**The video and table have different lengths.** With `on="frame_index"`, Kuration refuses the recording. If you have several recordings, it skips the bad one and lists it in `.collect().errors`. When matching by time, a different length is fine as long as every row has a frame close enough.
 
 ## 3. Measured criteria
 
 ### What happens
 
-We cut the minute into 2-second clips and measure how the player moves in each.
+We cut the minute into 2-second windows, which this page calls clips, and measure how the player moves in each.
 
 ### The code
 
@@ -192,20 +212,17 @@ clips = (
     .measure("top_speed", "max", of="position", map="speed")
     .measure("turning", "mean", of="looking", map="angle_delta")
     .measure("forward", "rate", of="buttons", map="bit:forward")
-    .measure("jerk", "jerk", of="looking")
 )
 ```
 
 - `speed` is measured in game units per second. With this weapon, running is about 215.
 - `turning` is how many degrees the view moves between frames.
 - `forward` is the share of the clip with the forward key held.
-- `jerk` is the average change from one frame to the next.
 
 ### Sample run
 
 ```python
-ranking = {"speed": 1.0, "top_speed": 0.0, "turning": 0.0,
-           "forward": 0.0, "jerk": 0.0}
+ranking = {"speed": 1.0}
 measured = clips.sample("top-k", n=100, weights=ranking).collect().all_segments
 
 print("seconds  speed  top speed  turning  forward")
@@ -231,13 +248,17 @@ Two clips have a top speed that no player can reach. The next section explains w
 
 **`map 'speed' requires a 'position' vector source`.** Add `.as_position()`, or mark the position in your reader's schema.
 
-**`map 'speed' requires schema.sample_hz`.** Kuration doesn't know how often the data was recorded. Add `hz=` to `input()`, or `sample_hz` to your reader's schema.
+**`map 'speed' requires schema.sample_hz`.** Kuration doesn't know how often the data was recorded. For a table, add `hz=` to `input()`. For your own reader, put `sample_hz` in its schema.
 
 ## 4. Rejected footage
 
-### Impossible speed
+### What happens
 
-At 12.4 seconds the player dies, and the recorded position jumps. At 15.5 seconds they come back to life on the other side of the map, all within one frame. That looks like enormous speed. A model would learn that players can teleport, so we reject both clips:
+We throw out two kinds of clips: those where the player moves impossibly fast, and those where the picture doesn't match the key presses.
+
+### The code
+
+**Impossible speed.** At 12.5 seconds the player dies, and the recorded position jumps. At 15.5 seconds they come back to life on the other side of the map, all within one frame. That looks like enormous speed. A model would learn that players can teleport, so we reject both clips:
 
 ```python
 steady = clips.filter("top_speed", "<=", 400)
@@ -259,9 +280,7 @@ rejected 14-16 s, top speed 51,920
 
 ![The player's path seen from above. The rejected clips contain a straight jump across the map.](pictures/counter-strike-path.svg)
 
-### Do the key presses match the picture?
-
-When a player looks up, everything on the screen should slide down. `.pixel_shift()` measures how far the picture really moved after each press:
+**Key presses that don't match the picture.** When a player looks up, everything on the screen should slide down. `.pixel_shift()` measures how far the picture really moved after each press:
 
 ```python
 import kuration.gameplay
@@ -270,24 +289,31 @@ controls = ["W", "A", "S", "D",
             "MOUSE_X_POS", "MOUSE_X_NEG", "MOUSE_Y_POS", "MOUSE_Y_NEG"]
 shifted = filmed.window(125).pixel_shift(controls=controls)
 
-measured = shifted.sample("top-k", n=100, weights={"w_n_instances": 1.0}).collect()
-for clip in measured.all_segments:
+presses = shifted.sample("top-k", n=100, weights={"w_n_instances": 1.0}).collect()
+for clip in presses.all_segments:
     for name in controls:
         name = name.lower()
         if clip.features[f"{name}_shift_measured"]:
-            print(f"{clip.start_idx // 16}-{clip.end_idx // 16} s  {name}: picture moved "
-                  f"{clip.features[f'{name}_shift_mean']:.1f} pixels")
+            moved = clip.features[f"{name}_shift_mean"]
+            print(f"{clip.start_idx // 16}-{clip.end_idx // 16} s  {name}: "
+                  f"picture moved {moved:.1f} pixels")
 ```
 
 ```text
 0-7 s  mouse_y_neg: picture moved -1.0 pixels
 ```
 
+- `.window(125)` makes longer clips, about 8 seconds each, because clean presses are rare.
+- `w_n_instances` is how many clean presses of `W` it found. We use it only to have something to rank by.
+- `_shift_measured` says whether there was anything to measure, and `_shift_mean` is how far the picture moved.
+
 `mouse_y_neg` means the mouse was pushed up. `X` is for left and right, and `Y` is for up and down. In the results, a plus sign means the picture moved down or right.
 
 **It counts only clean, single presses:** one key held alone for up to 3 frames, or one mouse move lasting a single frame. This player nearly always does several things at once, so there is only one in the whole minute. Plan on many recordings to get enough.
 
-Next, say which way the picture *should* move. Looking up should move it down, so the expected sign is `1`:
+Next, say which way the picture *should* move. Looking up should move it down, so the expected sign is `1`.
+
+The rule needs an entry for each size of mouse move, such as `"-2"` or `"-100"`. For keys, the entries are `"1"`, `"2"` and `"3"`, for how many frames the key was held. `min` and `max` set how many pixels the picture may move:
 
 ```python
 sizes = [2, 4, 10, 20, 50, 100, 200]
@@ -314,90 +340,21 @@ print(f"{worst.start_idx // 16}-{worst.end_idx // 16} s: "
 
 The check found a real mismatch. The player pushed the mouse up, but the picture moved *up* by 1 pixel when it should have moved down. They had fired a shot one frame earlier, so the gun's kick is a likely cause.
 
-![Two frames from the recording, just before and just after the mouse move.](pictures/counter-strike-mismatch.png)
+![The mouse was pushed up. The picture should have moved down, but it moved up by 1 pixel.](pictures/counter-strike-mismatch.svg)
 
 To reject clips like this, add `.filter("mismatches", "==", 0)` after `.score()`.
 
-How the rule works:
+### Common problems
 
-- **For the mouse,** there is one entry for each size of move, such as `"-2"` or `"-100"`.
-- **For keys,** the entries are `"1"`, `"2"` and `"3"`, for how many frames the key was held.
-- `min` and `max` set how many pixels the picture may move.
-- **A press with no matching entry is not checked,** and it counts as 0 mismatches.
+**No mismatches at all.** A press with no matching entry in your rule isn't checked, and it counts as 0. Check that the rule has an entry for every size of move in your data.
 
-### Walls
-
-A player who runs into a wall keeps pressing forward but stops moving. Kuration can find these moments, but it needs two things we can't include: the game's own map file (`de_dust2.bsp`) and a file of normal acceleration for each weapon. **We haven't run this example.**
-
-```py
-from kuration.gameplay.collision import TeaPearceDust2Adapter
-from kuration.gameplay.collision.teapearce_adapter import TEAPEARCE_SCHEMA
-
-walls = (
-    input(adapter=TeaPearceDust2Adapter(), schema=TEAPEARCE_SCHEMA, sources=["match.npy"])
-    .window(128, stride=128)
-    .collision_directional(
-        map_registry={"de_dust2": ["de_dust2.bsp"]},
-        default_map="de_dust2",
-        ramp_models_path="ramp_models.json",
-    )
-)
-```
-
-`TeaPearceDust2Adapter` is a ready-made reader for this dataset's position data. This feature needs `kuration-sdk[collision]`.
-
-### Camera path
-
-The **camera path** tools choose clips by how the camera moves. Normally Kuration works out the path from the video alone, with an AI model. That needs `kuration-sdk[slam]`, a model download and preferably a graphics card. **We haven't run that part.**
-
-This recording already contains the real camera path, so we can use the choosing step directly. It needs the camera's position and the direction it points:
-
-```python
-import math
-
-def direction(turn, tilt):
-    turn, tilt = math.radians(turn), math.radians(tilt)
-    return math.cos(tilt) * math.cos(turn), math.cos(tilt) * math.sin(turn), -math.sin(tilt)
-
-rows = []
-for i, info in enumerate(recording[:, 1]):
-    dx, dy, dz = direction(info["viewangle_xy"], info["viewangle_vert"])
-    rows.append({"time": i / 16, "x": info["localpos1"], "y": info["localpos2"],
-                 "z": info["localpos3"], "dx": dx, "dy": dy, "dz": dz})
-
-axes = {"camera_position": ["x", "y", "z"], "camera_z_axis": ["dx", "dy", "dz"]}
-camera = SchemaSpec.from_dict({"name": "camera", "sample_hz": 16, "fields": {
-    "camera_position": {"kind": "vector", "dims": axes["camera_position"],
-                        "semantics": "position"},
-    "camera_z_axis": {"kind": "vector", "dims": axes["camera_z_axis"]},
-}})
-
-varied = (
-    input({"match": rows}, schema=camera, fields=axes, time="time")
-    .window(2, unit="seconds")
-    .slam_motion_diversity(axis="slam_turn_degrees", bins=4)
-    .sample("equal", n=4)
-    .collect()
-)
-for clip in sorted(varied.selected, key=lambda clip: clip.features["slam_turn_degrees"]):
-    print(f"{clip.start_idx // 16}-{clip.end_idx // 16} s: camera turned "
-          f"{clip.features['slam_turn_degrees']:.0f} degrees in total")
-```
-
-```text
-4-6 s: camera turned 10 degrees in total
-24-26 s: camera turned 33 degrees in total
-46-48 s: camera turned 49 degrees in total
-48-50 s: camera turned 234 degrees in total
-```
-
-You get one clip from each group, from the steadiest camera to the busiest.
+**No presses measured.** Every press overlapped with another one. Use longer clips or more recordings.
 
 ## 5. Final outputs
 
 ### What happens
 
-We save the clips we kept, with their video frames, positions and key presses.
+We save the 10 fastest clips that pass the speed limit, with their video frames, positions and key presses.
 
 ### The code
 
@@ -417,13 +374,15 @@ saved = (
 print(dict(saved["results"]))
 ```
 
+### Sample run
+
 ```text
 {'shards': 10, 'selected': 10, 'segments_total': 31, 'sources_skipped': 0, 'n_train': 1, 'n_test': 0}
 ```
 
 `modalities=` lists what to save. For each one, give its number type, its shape and where it comes from. A frame's shape is height, width and 3 colors.
 
-### Sample run
+Open one of the saved files:
 
 ```python
 from kuration import iter_shards
@@ -463,14 +422,95 @@ That is 4 clips of 32 frames, ready for a model.
 
 ### Common problems
 
+**`stack expects each tensor to be equal size`.** Some files are shorter than others. Choose a `shard_length` that divides your window evenly. Or save with `short_policy="pad"` and load with `ShardDataset(..., trim=False)`.
+
 **The files are large.** Frames take most of the space. Choose your clips without saving frames first, then add `frame` for the final run.
 
 **The frame shape is refused.** `shape` must match your video exactly: height first, then width.
+
+## Extra: camera path and walls
+
+Two more tools for gameplay video. You don't need them for the walkthrough.
+
+### Camera path
+
+The **camera path** tools choose clips by how the camera moves. Normally Kuration works out the path from the video alone, with an AI model. That needs `kuration-sdk[slam]`, a model download and preferably a graphics card. **We haven't run that part.**
+
+This recording already contains the real camera path, so we can use the choosing step directly. It needs the camera's position and the direction it points:
+
+```python
+import math
+
+def direction(turn, tilt):
+    turn, tilt = math.radians(turn), math.radians(tilt)
+    return (math.cos(tilt) * math.cos(turn), math.cos(tilt) * math.sin(turn),
+            -math.sin(tilt))
+
+rows = []
+for i, info in enumerate(recording[:, 1]):
+    dx, dy, dz = direction(info["viewangle_xy"], info["viewangle_vert"])
+    rows.append({"time": i / 16, "x": info["localpos1"], "y": info["localpos2"],
+                 "z": info["localpos3"], "dx": dx, "dy": dy, "dz": dz})
+
+axes = {"camera_position": ["x", "y", "z"],
+        "camera_z_axis": ["dx", "dy", "dz"]}
+camera = SchemaSpec.from_dict({"name": "camera", "sample_hz": 16, "fields": {
+    "camera_position": {"kind": "vector", "dims": axes["camera_position"],
+                        "semantics": "position"},
+    "camera_z_axis": {"kind": "vector", "dims": axes["camera_z_axis"]},
+}})
+
+varied = (
+    input({"match": rows}, schema=camera, fields=axes, time="time")
+    .window(2, unit="seconds")
+    .slam_motion_diversity(axis="slam_turn_degrees", bins=4)
+    .sample("equal", n=4)
+    .collect()
+)
+turned = {clip.start_idx: clip.features["slam_turn_degrees"]
+          for clip in varied.selected}
+for start in sorted(turned, key=turned.get):
+    print(f"{start // 16}-{start // 16 + 2} s: camera turned "
+          f"{turned[start]:.0f} degrees in total")
+```
+
+```text
+4-6 s: camera turned 10 degrees in total
+24-26 s: camera turned 33 degrees in total
+46-48 s: camera turned 49 degrees in total
+48-50 s: camera turned 234 degrees in total
+```
+
+You get one clip from each group, from the steadiest camera to the busiest.
+
+### Walls
+
+A player who runs into a wall keeps pressing forward but stops moving. Kuration can find these moments, but it needs two things we can't include: the game's own map file (`de_dust2.bsp`) and a file of normal acceleration for each weapon. You make the second one from your own recordings with `fit_ramp_models()` and `save_ramp_models()`, both in `kuration.gameplay`. **We haven't run this example.**
+
+```py
+from kuration.gameplay.collision import TeaPearceDust2Adapter
+from kuration.gameplay.collision.teapearce_adapter import TEAPEARCE_SCHEMA
+
+walls = (
+    input(adapter=TeaPearceDust2Adapter(), schema=TEAPEARCE_SCHEMA,
+          sources=["match.npy"])
+    .window(128, stride=128)
+    .collision_directional(
+        map_registry={"de_dust2": ["de_dust2.bsp"]},
+        default_map="de_dust2",
+        ramp_models_path="ramp_models.json",
+    )
+)
+```
+
+`TeaPearceDust2Adapter` is a ready-made reader for this dataset's position data. This feature needs `kuration-sdk[collision]`.
 
 ## About the data
 
 [Counter-Strike Deathmatch](https://huggingface.co/datasets/TeaPearce/CounterStrike_Deathmatch) by Tim Pearce and Jun Zhu, from the paper [Counter-Strike Deathmatch with Large-Scale Behavioural Cloning](https://arxiv.org/abs/2104.04258). The dataset is marked MIT, but the pictures show a game owned by Valve. Check that your use is allowed before sharing any frames.
 
 The SDK includes a ready-made script for this dataset's main `.hdf5` files, which have frames and actions but no positions: [`examples/public_data/teapearce_csgo.py`](https://github.com/aintropy-ai/kuration-sdk/blob/main/examples/public_data/teapearce_csgo.py).
+
+To check your own gameplay, see [what the data must look like](gameplay.md#the-data-they-need).
 
 Next: [Everything else](more.md)
