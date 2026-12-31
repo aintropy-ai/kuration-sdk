@@ -58,6 +58,8 @@ There are two ways to convert. `input()` converts data as it reads it. `kur-impo
 | Video (`.mp4`, `.m4v`, `.mov`) | Yes | No | `kuration-sdk[video]` |
 | TSV (`.tsv`), NumPy (`.npy`) | No | No | |
 
+If you open several videos directly with `input()`, they must all have the same frame rate and picture size.
+
 For any other format, [write a small reader](counter-strike.md#2-conversion).
 
 ## How Kuration reads a table
