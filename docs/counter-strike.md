@@ -1,12 +1,14 @@
 # Walkthrough 3: Counter-Strike
 
+<div class="page-index" markdown>
+
 **Index of this guide.** Each link opens another page. This page is in bold:
 
 - Start: [Guide home](index.md), [Features](features.md), [Sources and formats](sources.md)
 - Walkthroughs: [1. Electricity](electricity.md) (one table), [2. People](people.md) (many recordings), **3. Counter-Strike** (gameplay video)
 - Look something up: [Options](options.md), [Settings files and commands](settings-files.md), [Gameplay checks](gameplay.md), [Add-ons](add-ons.md), [Everything else](more.md), [Error messages](problems.md), [Function list](functions.md)
 
----
+</div>
 
 This is one minute of a skilled player in the game Counter-Strike. Each moment has a video frame, the player's position, where they are looking, and which keys they are pressing.
 

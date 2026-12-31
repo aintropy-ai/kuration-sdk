@@ -1,12 +1,14 @@
 # Settings files and commands
 
+<div class="page-index" markdown>
+
 **Index of this guide.** Each link opens another page. This page is in bold:
 
 - Start: [Guide home](index.md), [Features](features.md), [Sources and formats](sources.md)
 - Walkthroughs: [1. Electricity](electricity.md) (one table), [2. People](people.md) (many recordings), [3. Counter-Strike](counter-strike.md) (gameplay video)
 - Look something up: [Options](options.md), **Settings files and commands**, [Gameplay checks](gameplay.md), [Add-ons](add-ons.md), [Everything else](more.md), [Error messages](problems.md), [Function list](functions.md)
 
----
+</div>
 
 You can write a job in a file and run it from the command line. That is handy for repeating a job, or running it on another computer.
 
