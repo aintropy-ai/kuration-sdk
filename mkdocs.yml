@@ -56,10 +56,11 @@ markdown_extensions:
 nav:
   - Start here: index.md
   - Features: features.md
-  - 1. Sources: sources.md
-  - 2. Conversion: conversion.md
-  - 3. Measured criteria: measured-criteria.md
-  - 4. Rejected footage: rejected-footage.md
-  - 5. Final outputs: final-outputs.md
+  - Sources and formats: sources.md
+  - Walkthroughs:
+      - 1. Electricity: electricity.md
+      - 2. People: people.md
+      - 3. Counter-Strike: counter-strike.md
+  - Everything else: more.md
 
 copyright: Kuration SDK documentation

@@ -2,30 +2,39 @@
 
 Kuration takes raw recordings, keeps the parts worth training on, and saves them as files a model can load.
 
-This guide follows four drone flights through the whole process:
+It works on anything recorded over time: sensor readings, positions, key presses and video.
 
-1. [Sources](sources.md): where data can come from, and how Kuration pulls it in.
-2. [Conversion](conversion.md): what Kuration does to each file format.
-3. [Measured criteria](measured-criteria.md): what you can measure, and how to set a limit.
-4. [Rejected footage](rejected-footage.md): what gets removed, and why.
-5. [Final outputs](final-outputs.md): which files you get, and what is inside them.
+## The five steps
 
-The code continues from one page to the next, so run it in order.
+Every walkthrough follows the same steps:
 
-## The sample data
+1. **Sources:** pull in recordings from your computer or the internet.
+2. **Conversion:** turn every file format into one common format.
+3. **Measured criteria:** cut the recordings into short pieces and measure each one.
+4. **Rejected footage:** drop the pieces that fail your limits, and choose among the rest.
+5. **Final outputs:** save the pieces you kept.
 
-Every page uses the same four flights from a public dataset on Hugging Face, [Synthetic UAV Flight Trajectories](https://huggingface.co/datasets/riotu-lab/Synthetic-UAV-Flight-Trajectories). Each flight is a CSV file with the drone's position, saved 10 times a second. The flights were made in a drone simulator.
+## Where to go
 
-Our goal is to keep only the footage where the drone moves at 1.5 meters per second or faster.
+- **[Features](features.md)** lists everything Kuration can do.
+- **[Sources and formats](sources.md)** lists the websites and file types it can read.
 
-The dataset uses the Apache 2.0 licence. It comes from Nacar and others, [VECTOR: Velocity-Enhanced GRU Neural Network for Real-Time 3D UAV Trajectory Prediction](https://doi.org/10.3390/drones9010008), *Drones*, 2025.
+Then follow a walkthrough. Each one uses real, public data and shows the real output:
+
+| Walkthrough | The data | What you learn |
+|---|---|---|
+| [1. Electricity](electricity.md) | Two years of hourly readings in one table | The basics, and the same table in six file formats |
+| [2. People](people.md) | 25 recordings of people walking, sitting and falling | Many files, labels, rare events, and training and test sets |
+| [3. Counter-Strike](counter-strike.md) | One minute of gameplay video with position and key presses | Video, speed, your own file format, and checking that the data agrees with itself |
+
+New to Kuration? Start with Electricity. It is the simplest.
+
+[Everything else](more.md) covers live cameras, bigger jobs and writing your own add-ons.
 
 ## Install
 
 ```bash
-pip install "kuration-sdk[hf,parquet,array]"
+pip install kuration-sdk
 ```
 
-The names in brackets are optional parts. `hf` connects to Hugging Face, `parquet` reads Parquet files, and `array` reads HDF5 files.
-
-Next: [Sources](sources.md)
+Some features need an optional part, written in brackets, such as `"kuration-sdk[video]"`. Each walkthrough lists what it needs.

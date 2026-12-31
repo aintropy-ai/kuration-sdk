@@ -1,12 +1,16 @@
-"""Run every example in the guide, in reading order, and compare its output with the page.
+"""Check the guide in docs/.
 
-The guide reads four flights from Hugging Face. The test reads saved copies of the same files, so
-it needs no network.
+The walkthroughs use real data that the SDK doesn't store: 2.6 MB of electricity readings, 2 MB
+of activity recordings and a 128 MB game recording. Running them needs the internet, so it is off
+by default. To run every example and compare its output with the page:
+
+    KURATION_RUN_GUIDE=1 python -m pytest tests/test_guide.py
 """
 from __future__ import annotations
 
 import contextlib
 import io
+import os
 from pathlib import Path
 import re
 import shutil
@@ -16,50 +20,60 @@ import sys
 import pytest
 
 ROOT = Path(__file__).parents[1]
-PAGES = ["index", "sources", "conversion", "measured-criteria", "rejected-footage",
-         "final-outputs"]
-FLIGHTS = ROOT / "tests" / "data" / "drone_flights"
-FLIGHTS_ONLINE = re.compile(r"hf://datasets/riotu-lab/Synthetic-UAV-Flight-Trajectories@\w+/")
+DOCS = ROOT / "docs"
+EXAMPLES = ["electricity", "people", "counter-strike", "more"]
 FENCE = re.compile(r"^```(\w*)\n(.*?)^```", re.S | re.M)
 
 
-def _run_command(command: str) -> str:
-    name, *arguments = command.split()
-    executable = shutil.which(name, path=str(Path(sys.executable).parent)) or shutil.which(name)
-    assert executable, f"{name} is not installed"
-    done = subprocess.run([executable, *arguments], capture_output=True, text=True,
-                          encoding="utf-8", timeout=60)
-    assert done.returncode == 0, done.stderr
-    return done.stdout
+def _blocks(page: str) -> list[tuple[str, str]]:
+    return FENCE.findall((DOCS / f"{page}.md").read_text(encoding="utf-8"))
 
 
 def _matches(expected: str, actual: str) -> bool:
-    """Compare line by line; `...` in the page stands for text that varies between runs."""
+    """Compare a page with real output; `...` stands for text that varies between runs."""
     pattern = re.escape(expected.strip()).replace(re.escape("..."), ".*")
     return re.fullmatch(pattern, actual.strip()) is not None
 
 
-def test_guide_examples_print_what_the_pages_show(tmp_path, monkeypatch):
-    pytest.importorskip("h5py")
-    pytest.importorskip("pyarrow")
+@pytest.mark.parametrize("page", EXAMPLES)
+def test_examples_are_valid_python_and_every_output_is_filled_in(page):
+    outputs = 0
+    for language, code in _blocks(page):
+        if language == "python":
+            compile(code, f"docs/{page}.md", "exec")
+        elif language == "text":
+            assert code.strip(), f"docs/{page}.md has an empty output box"
+            outputs += 1
+    assert outputs
+
+
+def test_commands_in_the_guide_exist():
+    text = "".join(path.read_text(encoding="utf-8") for path in DOCS.glob("*.md"))
+    scripts = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    for command in sorted(set(re.findall(r"\bkur-[a-z]+(?:-[a-z]+)*", text))):
+        assert re.search(rf"^{command} = ", scripts, re.M), f"{command} is not a command"
+
+
+@pytest.mark.skipif(not os.environ.get("KURATION_RUN_GUIDE"),
+                    reason="downloads data; set KURATION_RUN_GUIDE=1 to run")
+@pytest.mark.parametrize("page", EXAMPLES)
+def test_examples_print_what_the_pages_show(page, tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv("PYTHONIOENCODING", "utf-8")
+    monkeypatch.setenv("PATH", str(Path(sys.executable).parent), prepend=os.pathsep)
     namespace: dict = {}
-    compared = 0
-    for page in PAGES:
-        blocks = FENCE.findall((ROOT / "docs" / f"{page}.md").read_text(encoding="utf-8"))
-        printed = ""
-        for language, code in blocks:
-            if language == "python":
-                code = FLIGHTS_ONLINE.sub(FLIGHTS.as_posix() + "/", code)
-                buffer = io.StringIO()
-                with contextlib.redirect_stdout(buffer):
-                    exec(compile(code, f"docs/{page}.md", "exec"), namespace)
-                printed = buffer.getvalue()
-            elif language == "bash" and code.startswith("kur-"):
-                printed = _run_command(code)
-            elif language == "text":
-                assert _matches(code, printed), (
-                    f"docs/{page}.md shows:\n{code}\nbut the example printed:\n{printed}")
-                compared += 1
-    assert compared == 12
+    printed = ""
+    for language, code in _blocks(page):
+        if language == "python":
+            buffer = io.StringIO()
+            with contextlib.redirect_stdout(buffer):
+                exec(compile(code, f"docs/{page}.md", "exec"), namespace)
+            printed = buffer.getvalue()
+        elif language == "bash" and code.startswith("kur-"):
+            assert shutil.which(code.split()[0]), f"{code.split()[0]} is not installed"
+            done = subprocess.run(code, shell=True, capture_output=True, text=True,
+                                  encoding="utf-8", timeout=60)
+            assert done.returncode == 0, done.stderr
+            printed = done.stdout
+        elif language == "text":
+            assert _matches(code, printed), (
+                f"docs/{page}.md shows:\n{code}\nbut the example printed:\n{printed}")
