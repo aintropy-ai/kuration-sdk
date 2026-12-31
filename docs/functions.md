@@ -1,6 +1,6 @@
 # Function list
 
-Every function in the code, with its settings. The descriptions come straight from the code, so some are technical, and some are missing.
+Every function in the code, with its settings. Most descriptions come straight from the code, so some are technical.
 
 This page is made by `scripts/make_function_list.py`. For plain explanations, see [Features](features.md) and [Options](options.md).
 
@@ -110,7 +110,7 @@ Import these with `from kuration import ...`.
 
 ## Advanced
 
-Most people never need these. They are for building tools on top of Kuration.
+Most people never need these. They are for building tools on top of Kuration. Many aren't functions you call: they are what Kuration hands back to you, or outlines for writing your own parts.
 
 | Name | Settings | What the code says about it |
 |---|---|---|
@@ -119,10 +119,10 @@ Most people never need these. They are for building tools on top of Kuration.
 | `apply_scorers` | `entries, segments, schema, adapter, seed, progress, registry, on_error, errors` | Run each scorer over the whole pool and write its output into `seg.features[output]`. Buffers are materialized once and shared across buffer-needing ... |
 | `apply_transforms` | `calls, segments, adapter, registry, progress, on_error, errors` | Populate transform outputs while bounding raw-window memory. |
 | `apply_transforms_to_windows` | `calls, segments, windows, adapter, registry, contexts, progress` | Apply transforms to already-bounded windows without rereading or caching a source. |
-| `Arm` | `name, strategy, transforms, registry` |  |
-| `ARTIFACT_FORMAT_VERSION` |  |  |
+| `Arm` | `name, strategy, transforms, registry` | One of the ways of choosing in a comparison: a name and its strategy. |
+| `ARTIFACT_FORMAT_VERSION` |  | The version number of the saved-dataset format. |
 | `assign_splits` | `source_groups, test_frac, seed` | Partition sources into 'train'/'test', stratified by `group` at `test_frac`. |
-| `BatchTransform` | `*args, **kwargs` |  |
+| `BatchTransform` | `*args, **kwargs` | What an add-on must have to measure many windows together, such as with an AI model. |
 | `bin_segments` | `segments, axes` | Assign each segment an N-tuple `bin` over the axes (empty axes -> bin = ()). |
 | `build_config` | `schema, strategy, results, seed, started, ended` | Build the reproducibility configuration embedded in a curated dataset. |
 | `build_window` | `schema, ticks` | Build a `WindowBuffer` from a window of canonical `Tick`s — generic, schema-driven, domain-free. The entity roster is the union of entity ids seen in the ... |
@@ -130,41 +130,41 @@ Most people never need these. They are for building tools on top of Kuration.
 | `check_plugins` | `target` | Validate installed plugin entry points, or one entry-point name/importable module. |
 | `check_quality` | `report, expectations, **kwargs` | Evaluate expectations and raise `QualityGateError` when any check fails. |
 | `checkpoint_feature_stage` | `schema, adapter, sources, define, registered, segmenter, checkpoint, batch_size, tags_spec, predicates, transforms, registry, group_of, tags_of, on_error, progress, max_in_flight, memory_budget, retain_predicate_failures` | Run a fused feature island with bounded batches and producer backpressure. |
-| `CheckpointIdentity` | `logical_plan_hash, physical_plan_hash, input_fingerprints, schema, components, parameters` |  |
+| `CheckpointIdentity` | `logical_plan_hash, physical_plan_hash, input_fingerprints, schema, components, parameters` | A fingerprint of a job. Kuration uses it to make sure it only continues the same job. |
 | `cli_progress` | `file` | Return a throttled stderr renderer for structured progress events. |
 | `compile_metric` | `spec, schema` | Compile a metric spec to `fn(WindowBuffer) -> float` against `schema`. Raises ValueError on any unknown token (loud failure — no silent fallbacks). |
 | `compile_physical_plan` | `pipeline, memory_budget, spill_path` | Fuse compatible operators and isolate global/materializing barriers. |
-| `ComponentDescriptor` | `name, kind, description, parameters, capabilities, execution_traits, extra, install_hint, package, version, schema_version, documentation, stability, module, fingerprint` |  |
+| `ComponentDescriptor` | `name, kind, description, parameters, capabilities, execution_traits, extra, install_hint, package, version, schema_version, documentation, stability, module, fingerprint` | The details of one built-in part or add-on, such as its name, description, settings and version. |
 | `Container` | `extension, writer, reader` | Third-party container contract: extension plus write/read callables. |
 | `curate` | `schema, adapter, sources, strategy, segmenter, target_size, seed, group_of, tags_of, test_frac, workers, on_error, streaming, progress, transforms, registry, executor` | Curate a target-count segment set from `sources`. |
-| `CurateResult` | `selected, all_segments, schema, strategy, splits, errors, source_tracks, execution, seed` |  |
+| `CurateResult` | `selected, all_segments, schema, strategy, splits, errors, source_tracks, execution, seed` | What `.collect()` gives you: the windows it chose, all the windows it measured, and any recordings it skipped. |
 | `dataset_report` | `segments, metrics, hist_bins` | Distribution summary over `segments`. `metrics` defaults to every feature present. |
 | `DatasetAnalyzer` | `*args, **kwargs` | Optional contract for analyzers that can be driven by `kur-check`. |
 | `DatasetComparison` |  | Structured differences between two curated dataset artifacts. |
 | `DatasetInspection` |  | Metadata and optional integrity results for one written dataset artifact. |
 | `DatasetPreview` |  | Bounded source sample describing inferred fields, quality, and examples. |
 | `DatasetPublished` | `out_dir, result, manifest, params, context, job` | What a publish hook receives (treat every field as read-only). |
-| `DatasetReport` |  |  |
-| `DatasetWriteResult` |  |  |
-| `default_registry` |  |  |
+| `DatasetReport` |  | What `.report()` gives you: a summary of each measurement, with nothing chosen. |
+| `DatasetWriteResult` |  | What `.output()` gives you: what was saved and how much. |
+| `default_registry` |  | The list where Kuration keeps its built-in parts and your add-ons. |
 | `describe_component` | `kind, name, registry` | Return one installed component descriptor as a JSON-safe dictionary. |
 | `detect_adapter` | `source_uri, registry` | Return the uniquely highest-confidence registered adapter for a source. |
 | `dump_segment_manifest` | `path, segments` | Write scored segments and the artifact format version as JSON. |
 | `empty_like` | `schema, T, E` | Allocate a zero/NaN buffer matching `schema` — a convenience for adapters/tests that then fill cells in. Numeric fields are NaN, codes -1, nothing valid yet. |
 | `evaluate_quality` | `report, expectations, **kwargs` | Evaluate a closed quality policy without raising, returning every check result. |
-| `ExecutionBackend` | `*args, **kwargs` |  |
-| `ExecutionPlan` | `source, schema, window, strategy, output, options, stages, warnings, physical_plan` |  |
+| `ExecutionBackend` | `*args, **kwargs` | What a tool for running work must be able to do. The built-in choices are this computer and Ray. |
+| `ExecutionPlan` | `source, schema, window, strategy, output, options, stages, warnings, physical_plan` | What `.explain()` gives you: what the job will do, with warnings. |
 | `exists` | `path` | Return whether a local path or fsspec URL exists. |
-| `ExperimentResult` |  |  |
+| `ExperimentResult` |  | What `.experiment()` gives you: how each way of choosing compares. |
 | `external_quantile_edges` | `partitions, feature, n_bins, spill_dir` | Compute NumPy-compatible exact quantile edges from pinned partition generations. |
 | `external_top_k` | `partitions, weights, target_size, normalize, spill_dir, predicates` | Exact stable top-k using a disk-backed feature index. |
 | `external_uniform_bins` | `partitions, axes, target_size, seed, spill_dir, predicates` | Select exact uniform bins while holding immutable partition snapshots. |
 | `external_weighted` | `partitions, weights, target_size, normalize, seed, spill_dir` | Select the highest exact Gumbel priorities with a fixed-size heap. |
 | `FeatureEngine` | `schema, define, registered, tags_spec, registry` | Compile metrics and optional tag rules, then populate `Segment` objects. |
-| `FeatureStageResult` | `commits, errors, source_tracks, telemetry` |  |
-| `FieldSpec` | `name, kind, dims, semantics, bits, max_rate` |  |
+| `FeatureStageResult` | `commits, errors, source_tracks, telemetry` | What the measuring step reports when it saves its results to disk piece by piece, instead of holding them all in memory. |
+| `FieldSpec` | `name, kind, dims, semantics, bits, max_rate` | One column in a schema: its name, whether it holds a number, several numbers or text, and any special meaning, such as a position. |
 | `fill_to_hours` | `items, train_hours, test_hours, max_group_overshoot, tag_coverage, seed, return_stats` | Admit items (each {id, source_id, priority, seconds, group, tags?}) to the train/test hour budgets in descending priority. Sources are pre-partitioned into ... |
-| `FrameRef` | `uri, source_id, frame_index, timestamp, stream_index, pts, time_base` |  |
+| `FrameRef` | `uri, source_id, frame_index, timestamp, stream_index, pts, time_base` | Points to one video frame: which file, which frame and what time. It doesn't hold the picture itself. |
 | `get_adapter` | `name, registry, **kwargs` | Construct a named adapter, loading plugins on demand. |
 | `get_analyzer` | `name, registry, **params` | Construct a named analyzer after validating its descriptor parameters. |
 | `get_encoder` | `name, registry, **kwargs` | Construct a named output encoder, loading plugins on demand. |
@@ -174,50 +174,50 @@ Most people never need these. They are for building tools on top of Kuration.
 | `HDF5Adapter` | `schema, fields, globals` | Map datasets in one HDF5 file to a canonical single-entity tick stream. |
 | `hours_selection_review` | `result` | Explain an hours-path `DatasetWriteResult` without another scoring pass. |
 | `HoursSelectionReview` |  | Hours-budget admission, rejection, utilization, split, and priority review. |
-| `IDENTITY_COLUMNS` |  |  |
+| `IDENTITY_COLUMNS` |  | The names of the columns that say which window a row describes, such as its recording, start and end. |
 | `infer_schema` | `sample, name, time, entity, hz, kinds` | Infer `(SchemaSpec, hints)` from a sample: list[dict] rows, dict-of-arrays, or list[Tick]. `hints["fields"]` is exactly the `fields=` mapping ... |
-| `InputAdapter` | `*args, **kwargs` |  |
+| `InputAdapter` | `*args, **kwargs` | What a file reader must have: a schema, and a `ticks()` function that hands over one moment at a time. |
 | `iter_external_hash_dedup` | `partitions, feature_names, per_group, spill_dir` | Yield canonical exact-vector first occurrences from pinned partitions. |
 | `iter_external_span_items` | `prioritized_segments, source_tracks, sample_hz, span_len, clip_aggregate, group_of, spill_dir` | Aggregate a prioritized segment stream into bounded per-span fill items. |
 | `iter_external_top_k_priorities` | `partitions, weights, normalize, spill_dir` | Yield every segment and its exact normalized top-k priority in canonical order. |
 | `iter_external_uniform_priorities` | `partitions, axes, seed, spill_dir` | Yield exact uniform-bin priorities from pinned partition generations. |
 | `iter_external_weighted_priorities` | `partitions, weights, normalize, seed, spill_dir` | Yield exact reference-compatible Gumbel weighted priorities canonically. |
 | `iter_segment_batches` | `segments, batch_size, **kwargs` | Convert an iterable without retaining more than `batch_size` Python segments. |
-| `JOB_SCHEMA_VERSION` |  |  |
+| `JOB_SCHEMA_VERSION` |  | The version number of the settings-file format. |
 | `JoinedMediaAdapter` | `adapter, videos, provider, column, on, tolerance, mismatch` | Align one video with every source from an existing adapter. |
-| `JsonlAdapter` | `schema, fields, time_column, entity_column, globals` |  |
+| `JsonlAdapter` | `schema, fields, time_column, entity_column, globals` | Reads JSON Lines files. |
 | `load_plugins` | `modules, include_entry_points` | Load explicit registration modules and installed `kuration.plugins` entry points. |
 | `load_strategy` | `name_or_spec, schema, registry, available_metrics` | Load a strategy from a dict or JSON file path. Validates `define` (compiles each DSL metric against `schema`) and that every referenced metric is either ... |
 | `loaded_plugin_modules` |  | Return loaded plugin module names in deterministic sorted order. |
 | `local_copy` | `path` | Yield a real local path for reading; a remote object is downloaded to a tempfile. |
 | `LocalExecutionBackend` |  | In-process ordered execution backend. |
-| `MediaProvider` | `*args, **kwargs` |  |
+| `MediaProvider` | `*args, **kwargs` | What a video reader must be able to do. For replacing the built-in one. |
 | `MediaSpec` | `name, kind, dtype, shape, layout, color_space, timing, capabilities` | Semantic description of an auxiliary media column. |
 | `method_priorities` | `segments, strategy, seed, workers` | Return one selection priority per segment for a feature-space strategy. |
 | `migrate` | `value, out` | Migrate a job/config dict or JSON path, optionally writing the result. |
 | `migrate_config` | `config` | Return a deep-copied config updated to the current artifact version. |
 | `migrate_job` | `job` | Return a deep-copied job updated to the current job-schema version. |
-| `Modality` | `name, dtype, shape, src_kind, src_arg` |  |
+| `Modality` | `name, dtype, shape, src_kind, src_arg` | One thing to save: its name, number type, shape and where it comes from. |
 | `notebook_progress` |  | Return a compact, multi-phase progress renderer for Jupyter frontends. |
 | `NpzAdapter` | `schema, fields, globals` | Map arrays in one NumPy NPZ archive to a canonical single-entity tick stream. |
 | `OperatorResources` | `cpu, gpu, memory_bytes, preferred_batch_size, max_batch_size` | Portable resource and batch bounds for one logical operator. |
 | `OperatorTraits` | `scope, shape, fusible, passes, state_bound, required_columns, produced_columns, resources, determinism, checkpoint` | Machine-readable execution requirements for a logical operator. |
 | `output_preset` | `name, schema, registry, **params` | Resolve a registered output preset into a validated `OutputSpec`. |
-| `OutputEncoder` |  |  |
-| `ParquetDatasetAdapter` | `schema, fields, path, source_per, time_column, entity_column, globals` |  |
-| `PartitionCommit` | `partition_id, identity, data_file, rows, sha256, columns, size_bytes, key_range, reducer_state, errors` |  |
+| `OutputEncoder` |  | What an add-on must have to make new values for the saved files. |
+| `ParquetDatasetAdapter` | `schema, fields, path, source_per, time_column, entity_column, globals` | Reads a folder of Parquet files. |
+| `PartitionCommit` | `partition_id, identity, data_file, rows, sha256, columns, size_bytes, key_range, reducer_state, errors` | A record that one piece of saved progress was finished, with a checksum to detect damage. |
 | `PassthroughEncoder` |  | No `encoder:` modalities — every modality is field:/segment:. The default. |
-| `PhysicalOperator` | `id, name, traits, parameters, component` |  |
+| `PhysicalOperator` | `id, name, traits, parameters, component` | One step in the detailed plan of how a job will run. |
 | `PhysicalPlan` | `version, backend, stages, memory_budget, spill_path, warnings` | Backend-neutral, deterministic physical plan. |
-| `PhysicalStage` | `id, mode, operators, passes, materializes_input, checkpoint, barrier_reason, estimated_peak_memory, resources` |  |
+| `PhysicalStage` | `id, mode, operators, passes, materializes_input, checkpoint, barrier_reason, estimated_peak_memory, resources` | A group of steps in that plan that run together. |
 | `Pipeline` | `schema, adapter, sources, in_memory, ops, registry` | Immutable curation pipeline. Build via `kuration.core.pipeline.input(...)`; every operator returns a new Pipeline. |
 | `plugin_failures` |  | Return persistent diagnostics for ambient entry points that failed discovery. |
 | `plugin_provenance` | `registry` | Host-independent plugin fingerprints plus ambient discovery failure records. |
 | `PluginCheckResult` | `name, value, descriptors, errors, warnings` | One independently loaded plugin's descriptor and discovery diagnostics. |
 | `preview_dataset` | `schema, adapter, sources, max_sources, max_ticks_per_source, examples` | Read a bounded source sample and summarize shape, quality, and representative ticks. |
 | `progress_callback` | `progress` | Resolve a progress selection into the SDK's structured callback contract. |
-| `ProgressCallback` | `*args, **kwargs` |  |
-| `ProgressSpec` | `*args, **kwargs` |  |
+| `ProgressCallback` | `*args, **kwargs` | A function of yours that Kuration calls with progress updates, or `None` for no updates. |
+| `ProgressSpec` | `*args, **kwargs` | What you can give as `progress=`: your own function, a display style such as `"auto"`, or `True` or `False`. |
 | `PublishHookError` | `message, failures` | One or more fatal publish hooks failed *after* the dataset was committed. |
 | `PyAVMediaProvider` | `remote_cache_size` | CPU RGB provider backed by PyAV, with bounded reuse of staged remote videos. |
 | `QualityGateError` | `result` | Raised when one or more configured quality expectations fail. |
@@ -230,17 +230,17 @@ Most people never need these. They are for building tools on top of Kuration.
 | `register_transform` | `name, factory, outputs, inputs, media_requirements, resources, lookbehind, lookahead, ownership, **metadata` | Register a transform factory, directly or as a decorator. |
 | `Registry` | `parent` | A deterministic component registry. Child entries shadow a parent without mutation. |
 | `render_html_report` | `*reports, title` | Render one or more typed/mapping reports as a self-contained static HTML document. |
-| `ResourceSpec` | `num_cpus, num_gpus, memory` |  |
+| `ResourceSpec` | `num_cpus, num_gpus, memory` | How many processors, how many graphics cards and how much memory a piece of work may use. |
 | `run_dataset_analyzer` | `name, dataset, parameters, options, registry` | Construct and run a CLI-compatible analyzer against a written dataset. |
 | `run_experiment` | `schema, adapter, sources, arms, segmenter, target_size, seed, baseline, group_of, tags_of, workers, on_error, streaming, progress, executor` | Score a shared source pool once and compare selections from multiple strategy arms. |
 | `run_stream_analyzer` | `name, schema, adapter, sources, segmenter, parameters, options, inputs, batch_size, device, on_error, progress, registry, analyzer` | Drive a stream-capable analyzer over a segmented tick stream in one bounded pass. |
 | `schema_from_output` | `output_spec, name, sample_hz, entity_axis` | Derive a SchemaSpec whose fields are the dataset's scalar/1-D-vector modalities. |
 | `score_sources` | `schema, adapter, sources, define, registered, segmenter, tags_spec, group_of, tags_of, workers, on_error, streaming, progress, executor, registry, required_fields` | Return (all_segments_sorted, errors, source_tracks). |
-| `Segment` | `source_id, start_idx, end_idx, time_range, features, records, bin, tags, group` |  |
+| `Segment` | `source_id, start_idx, end_idx, time_range, features, records, bin, tags, group` | One window: which recording it came from, where it starts and ends, its measurements and its labels. |
 | `segment_priorities` | `segments, strategy, seed, workers` | Per-segment priority (higher = admit sooner), aligned with `segments`. Consumed by the hours-budget fill and by the set-based `select` below. ... |
 | `SegmentBatch` | `record_batch` | A bounded, immutable Arrow `RecordBatch` of segment metadata and features. |
 | `Segmenter` | `window, stride, unit, sample_hz` | Create fixed-width, fixed-stride windows in steps or seconds. |
-| `SegmentScorer` | `*args, **kwargs` |  |
+| `SegmentScorer` | `*args, **kwargs` | What an add-on must have to score all the windows at once. |
 | `select` | `segments, strategy, target_size, tag_vocab, seed, workers` | Run the strategy's method, then its enabled post-passes (tag coverage, group cap). Callers pre-sort `segments` by (source_id, start_idx) so seeded RNGs are ... |
 | `selection_review` | `result, seed, examples, hist_bins` | Compare a `CurateResult` candidate pool with its selected segments. |
 | `SelectionReview` |  | Candidate-versus-selected distribution, coverage, rationale, and examples. |
@@ -250,18 +250,18 @@ Most people never need these. They are for building tools on top of Kuration.
 | `stats` | `subject, hist_bins, max_sources, max_ticks_per_source, examples, max_values, content, verify, progress, registry` | Return extensible lifecycle statistics for a pipeline, selection, or artifact. |
 | `StatsExamples` |  | Bounded examples selected from a stats report for human review. |
 | `StatsReport` |  | Unified statistics over an input pipeline, selection, or written artifact. |
-| `Strategy` | `name, define, axes, method, weights, normalize, target, tag_coverage, group_cap, resolved, predicates, feature_space, method_params, filters, tags, scorers, registry` |  |
+| `Strategy` | `name, define, axes, method, weights, normalize, target, tag_coverage, group_cap, resolved, predicates, feature_space, method_params, filters, tags, scorers, registry` | The full set of choices for a job: what to measure, what limits to apply and how to choose. |
 | `StreamAnalyzer` | `*args, **kwargs` | Optional contract for analyzers that can be driven over a raw tick stream. |
 | `TimeseriesAdapter` | `schema, fields, time_column, entity_column, globals` | Configured by a column mapping over a `SchemaSpec`. |
-| `Track` | `source_id, entity_id, records, meta` |  |
+| `Track` | `source_id, entity_id, records, meta` | Everything recorded for one person or object in one recording, in time order. |
 | `tracks_from_ticks` | `schema, ticks, source_id` | One Track per entity seen in the source (full-source span). Globals are merged into every record so they're addressable as `field:` modalities. |
 | `TransformContext` | `device, schema, transform, seed, ownership, lookbehind, lookahead, owned_lengths, inputs, valid_steps` | Typed metadata and boundary context for one transform batch. |
 | `union_define` | `arms` | Merge every arm's `define` specs. A shared metric name must mean one thing — conflicting specs for the same name raise (the score-once contract depends on it). |
 | `validate_expectations` | `expectations` | Validate and copy the closed quality-policy grammar. |
-| `ValidationResult` |  |  |
+| `ValidationResult` |  | The result of checking a settings file. |
 | `VideoAdapter` | `sources, provider, column, rate_tolerance` | One video source becomes ticks containing a lazy `media:frame` reference. |
-| `VideoMetadata` | `uri, width, height, frame_count, duration, average_rate, stream_index, variable_rate, codec` |  |
-| `WindowBuffer` | `schema, T, E, numeric, codes, vocabs, valid, events, globals` |  |
+| `VideoMetadata` | `uri, width, height, frame_count, duration, average_rate, stream_index, variable_rate, codec` | Facts about a video, such as its width, height, length and frame rate. |
+| `WindowBuffer` | `schema, T, E, numeric, codes, vocabs, valid, events, globals` | The data inside one window. This is what your own measurement function receives. |
 | `write_bytes` | `path, data` | Publish bytes with atomic local replacement or a complete staged remote object. |
 | `write_config` | `path, config` | Serialize a configuration dictionary as indented JSON to a local or remote path. |
 | `write_dataset` | `out_dir, schema, adapter, sources, strategy, segmenter, spec, encoder, train_hours, test_hours, sample_hz, seed, group_of, tags_of, clip_aggregate, span_steps, span_seconds, workers, on_error, resume, force, streaming, progress, transforms, registry, executor, memory_budget, batch_size, checkpoint_dir, spill_dir, approximation, max_in_flight, context, on_hook_error, job_spec` | Write the best spans for an hours budget as one committed dataset artifact. |

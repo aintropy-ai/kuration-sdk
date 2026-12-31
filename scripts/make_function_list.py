@@ -21,7 +21,7 @@ EVERYDAY = [
     "register_adapter", "register_container", "register_encoder", "register_publish_hook",
 ]
 
-# Everyday functions that have no description in the code.
+# Plain descriptions for names that have none in the code.
 MISSING = {
     ".as_angular()": "Mark a column as an angle in degrees.",
     ".as_bitmask()": "Mark a column as several on/off buttons in one number.",
@@ -31,6 +31,75 @@ MISSING = {
     "Tick": "One moment of a recording. Your own reader produces these.",
     "HuggingFaceAdapter": "Read a Hugging Face dataset by name.",
     "OutputSpec": "Exactly what to save, and how.",
+    "CurateResult": (
+        "What `.collect()` gives you: the windows it chose, all the windows it measured, and "
+        "any recordings it skipped."),
+    "DatasetReport": (
+        "What `.report()` gives you: a summary of each measurement, with nothing chosen."),
+    "DatasetWriteResult": "What `.output()` gives you: what was saved and how much.",
+    "ExperimentResult": "What `.experiment()` gives you: how each way of choosing compares.",
+    "ExecutionPlan": "What `.explain()` gives you: what the job will do, with warnings.",
+    "ValidationResult": "The result of checking a settings file.",
+    "Segment": (
+        "One window: which recording it came from, where it starts and ends, its measurements "
+        "and its labels."),
+    "FieldSpec": (
+        "One column in a schema: its name, whether it holds a number, several numbers or "
+        "text, and any special meaning, such as a position."),
+    "Modality": "One thing to save: its name, number type, shape and where it comes from.",
+    "Strategy": (
+        "The full set of choices for a job: what to measure, what limits to apply and how to "
+        "choose."),
+    "Arm": "One of the ways of choosing in a comparison: a name and its strategy.",
+    "Track": "Everything recorded for one person or object in one recording, in time order.",
+    "WindowBuffer": (
+        "The data inside one window. This is what your own measurement function receives."),
+    "FrameRef": (
+        "Points to one video frame: which file, which frame and what time. It doesn't hold "
+        "the picture itself."),
+    "VideoMetadata": "Facts about a video, such as its width, height, length and frame rate.",
+    "MediaProvider": "What a video reader must be able to do. For replacing the built-in one.",
+    "JsonlAdapter": "Reads JSON Lines files.",
+    "ParquetDatasetAdapter": "Reads a folder of Parquet files.",
+    "InputAdapter": (
+        "What a file reader must have: a schema, and a `ticks()` function that hands over one "
+        "moment at a time."),
+    "SegmentScorer": "What an add-on must have to score all the windows at once.",
+    "BatchTransform": (
+        "What an add-on must have to measure many windows together, such as with an AI model."),
+    "OutputEncoder": "What an add-on must have to make new values for the saved files.",
+    "ComponentDescriptor": (
+        "The details of one built-in part or add-on, such as its name, description, settings "
+        "and version."),
+    "default_registry": "The list where Kuration keeps its built-in parts and your add-ons.",
+    "ProgressCallback": (
+        "A function of yours that Kuration calls with progress updates, or `None` for no "
+        "updates."),
+    "ProgressSpec": (
+        "What you can give as `progress=`: your own function, a display style such as "
+        "`\"auto\"`, or `True` or `False`."),
+    "ExecutionBackend": (
+        "What a tool for running work must be able to do. The built-in choices are this "
+        "computer and Ray."),
+    "ResourceSpec": (
+        "How many processors, how many graphics cards and how much memory a piece of work may "
+        "use."),
+    "PhysicalOperator": "One step in the detailed plan of how a job will run.",
+    "PhysicalStage": "A group of steps in that plan that run together.",
+    "FeatureStageResult": (
+        "What the measuring step reports when it saves its results to disk piece by piece, "
+        "instead of holding them all in memory."),
+    "CheckpointIdentity": (
+        "A fingerprint of a job. Kuration uses it to make sure it only continues the same "
+        "job."),
+    "PartitionCommit": (
+        "A record that one piece of saved progress was finished, with a checksum to detect "
+        "damage."),
+    "IDENTITY_COLUMNS": (
+        "The names of the columns that say which window a row describes, such as its "
+        "recording, start and end."),
+    "ARTIFACT_FORMAT_VERSION": "The version number of the saved-dataset format.",
+    "JOB_SCHEMA_VERSION": "The version number of the settings-file format.",
 }
 
 
@@ -79,7 +148,7 @@ def page() -> str:
     others = sorted((name for name in public if name not in EVERYDAY), key=str.lower)
     return f"""# Function list
 
-Every function in the code, with its settings. The descriptions come straight from the code, so some are technical, and some are missing.
+Every function in the code, with its settings. Most descriptions come straight from the code, so some are technical.
 
 This page is made by `scripts/make_function_list.py`. For plain explanations, see [Features](features.md) and [Options](options.md).
 
@@ -103,7 +172,7 @@ Import these with `from kuration import ...`.
 
 ## Advanced
 
-Most people never need these. They are for building tools on top of Kuration.
+Most people never need these. They are for building tools on top of Kuration. Many aren't functions you call: they are what Kuration hands back to you, or outlines for writing your own parts.
 
 {table(map(row, others))}
 """
