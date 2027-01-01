@@ -24,18 +24,30 @@ from kuration import input
 
 DATA = Path(sys.argv[1])
 OUT = Path(__file__).parents[1] / "docs" / "pictures"
-BLUE, GRAY, RED = "#257de0", "#9c9c9c", "#dc3c3d"
-INK, SOFT, GRID, PAPER = "#191919", "#666666", "#e1e1e1", "#ffffff"
-plt.rcParams.update({
-    "font.family": "sans-serif", "font.size": 11, "text.color": INK, "axes.labelcolor": SOFT,
-    "xtick.color": SOFT, "ytick.color": SOFT, "axes.edgecolor": GRID, "figure.facecolor": PAPER,
-    "axes.facecolor": PAPER, "axes.spines.top": False, "axes.spines.right": False,
-    "svg.hashsalt": "kuration", "axes.titlelocation": "left", "axes.titlesize": 12,
-})
+# AIntropy Design System colors: blue, gray, red, text, soft text, border, card.
+THEMES = {
+    "": ("#3a6eaf", "#7c8a99", "#d96a66", "#14202c", "#5a6b7d", "#d6dfea", "#ffffff"),
+    "-dark": ("#5d9cec", "#667383", "#d96a66", "#edf2f8", "#8595a7", "#1f2a36", "#131c27"),
+}
+
+
+def use_theme(ending):
+    """Draw what follows in one theme. Its files get this ending."""
+    global ENDING, BLUE, GRAY, RED, INK, SOFT, GRID, PAPER
+    ENDING = ending
+    BLUE, GRAY, RED, INK, SOFT, GRID, PAPER = THEMES[ending]
+    plt.rcParams.update({
+        "font.family": ["Inter", "Helvetica Neue", "Arial", "DejaVu Sans"], "font.size": 11,
+        "text.color": INK, "axes.labelcolor": SOFT, "xtick.color": SOFT, "ytick.color": SOFT,
+        "axes.edgecolor": GRID, "figure.facecolor": PAPER, "axes.facecolor": PAPER,
+        "axes.spines.top": False, "axes.spines.right": False, "svg.hashsalt": "kuration",
+        "axes.titlelocation": "left", "axes.titlesize": 12,
+    })
 
 
 def save(figure, name):
-    figure.savefig(OUT / name, bbox_inches="tight", metadata={"Date": None})
+    figure.savefig(OUT / f"{name}{ENDING}.svg", bbox_inches="tight", pad_inches=0.25,
+                    metadata={"Date": None})
     plt.close(figure)
 
 
@@ -53,10 +65,10 @@ def electricity():
     axes.scatter(number[~keep], swing[~keep], s=14, color=GRAY, label=f"Rejected ({(~keep).sum()})")
     axes.scatter(number[keep], swing[keep], s=14, color=BLUE, label=f"Kept ({keep.sum()})")
     axes.axhline(2.0, color=INK, linewidth=1.2)
-    axes.text(len(pool) + 8, 2.0, "limit: 2.0", va="center")
+    axes.text(len(pool) + 14, 2.0, "limit: 2.0", va="center")
     axes.set(xlabel="Day", ylabel="Temperature spread (°C)", xlim=(-8, len(pool) + 5), ylim=(0, None))
     axes.legend(frameon=False, loc="lower left", bbox_to_anchor=(0, 1), ncols=2)
-    save(figure, "electricity-limit.svg")
+    save(figure, "electricity-limit")
 
     edges = np.quantile(load, [0.25, 0.5, 0.75])
     before = np.bincount(np.digitize(load[keep], edges), minlength=4)
@@ -71,7 +83,7 @@ def electricity():
         axes.set_title(title)
         axes.spines["left"].set_visible(False)
         axes.tick_params(left=False, labelleft=False, bottom=False)
-    save(figure, "electricity-mix.svg")
+    save(figure, "electricity-mix")
 
 
 def people():
@@ -96,13 +108,12 @@ def people():
         values = [counts[name] for name in names]
         axes.barh(rows, values, 0.6, color=BLUE)
         for row, value in zip(rows, values, strict=True):
-            axes.text(value + 0.3, row, value if value else "0  lost", va="center",
-                      color=INK if value else RED, fontweight="normal" if value else "bold")
+            axes.text(value + 0.3, row, value if value else "0  lost", va="center")
         axes.set_title(title)
         axes.set_yticks(rows, [name.capitalize() for name in names])
         axes.spines["bottom"].set_visible(False)
         axes.tick_params(left=False, bottom=False, labelbottom=False)
-    save(figure, "people-activities.svg")
+    save(figure, "people-activities")
 
 
 def counter_strike():
@@ -113,14 +124,14 @@ def counter_strike():
     axes.plot(*path[:first + 1].T, color=BLUE, linewidth=2, label="Kept")
     axes.plot(*path[last - 1:992].T, color=BLUE, linewidth=2)
     axes.plot(*path[first:last].T, color=RED, linewidth=2, linestyle=(0, (4, 2)), label="Rejected")
-    for index, words, offset in [(0, "start", (8, 4)), (200, "dies, 12.5 s", (8, -14)),
-                                 (248, "comes back, 15.5 s", (8, 10)), (991, "end", (8, 4))]:
+    for index, words, offset in [(0, "start", (8, 4)), (200, "dies, 12.5 s", (10, -16)),
+                                 (248, "comes back, 15.5 s", (8, 10)), (991, "end", (-6, -18))]:
         axes.scatter(*path[index], s=45, color=INK, edgecolor=PAPER, linewidth=1.5, zorder=3)
         axes.annotate(words, path[index], xytext=offset, textcoords="offset points")
     axes.set_aspect("equal")
     axes.set(xlabel="Map position, x", ylabel="Map position, y")
     axes.legend(frameon=False, loc="lower left", bbox_to_anchor=(0, 1), ncols=2)
-    save(figure, "counter-strike-path.svg")
+    save(figure, "counter-strike-path")
 
     figure, both = plt.subplots(1, 2, figsize=(8, 2.9))
     for axes, title, start, end, color in [
@@ -133,7 +144,7 @@ def counter_strike():
                                   "mutation_scale": 26})
         axes.set(xlim=(0, 1), ylim=(0, 1), title=title)
         axes.axis("off")
-    save(figure, "counter-strike-mismatch.svg")
+    save(figure, "counter-strike-mismatch")
 
 
 def conversion():
@@ -144,25 +155,27 @@ def conversion():
         axes.text(0.1, height, name, ha="center", va="center", bbox=box)
         axes.annotate("", xy=(0.4, 0.5 + (height - 0.5) * 0.3), xytext=(0.2, height),
                       arrowprops={"arrowstyle": "-|>", "color": GRAY})
-    axes.text(0.49, 0.5, "Kuration", ha="center", va="center", color=PAPER, fontweight="bold",
+    axes.text(0.49, 0.5, "Kuration", ha="center", va="center", color="#ffffff" if ENDING == "" else "#0a1017",
               bbox={"boxstyle": "round,pad=1.1", "facecolor": BLUE, "edgecolor": BLUE})
     axes.annotate("", xy=(0.68, 0.5), xytext=(0.59, 0.5),
                   arrowprops={"arrowstyle": "-|>", "color": GRAY})
     rows = [("HUFL", "5.8, 5.7, 5.2, ..."), ("OT", "30.5, 27.8, 27.8, ..."),
             ("_present", "yes, yes, yes, ...")]
-    axes.text(0.7, 0.8, "The same layout every time", fontweight="bold")
+    axes.text(0.7, 0.8, "The same layout every time")
     for (name, values), height in zip(rows, [0.62, 0.48, 0.34], strict=True):
         axes.text(0.7, height, name)
         axes.text(0.82, height, values, color=SOFT)
-    axes.text(0.7, 0.18, "The date column is removed", color=RED)
+    axes.text(0.7, 0.18, "The date column is removed")
     axes.set(xlim=(0, 1.06), ylim=(0, 1))
     axes.axis("off")
-    save(figure, "conversion.svg")
+    save(figure, "conversion")
 
 
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
-    conversion()
-    electricity()
-    people()
-    counter_strike()
+    for theme in THEMES:
+        use_theme(theme)
+        conversion()
+        electricity()
+        people()
+        counter_strike()

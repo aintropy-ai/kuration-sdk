@@ -1,12 +1,14 @@
 # Function list
 
+<div class="page-index" markdown>
+
 **Index of this guide.** Each link opens another page. This page is in bold:
 
 - Start: [Guide home](index.md), [Features](features.md), [Sources and formats](sources.md)
 - Walkthroughs: [1. Electricity](electricity.md) (one table), [2. People](people.md) (many recordings), [3. Counter-Strike](counter-strike.md) (gameplay video)
 - Look something up: [Options](options.md), [Settings files and commands](settings-files.md), [Gameplay checks](gameplay.md), [Add-ons](add-ons.md), [Everything else](more.md), [Error messages](problems.md), **Function list**
 
----
+</div>
 
 Most people don't need this page. It lists every function in the code, with its settings. A setting with `=` is optional, and shows what is used if you leave it out. `=...` means that value is too long to show. Most descriptions come straight from the code, so some are technical.
 
