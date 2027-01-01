@@ -1,5 +1,5 @@
-"""Execute the README's selection and SLAM code samples, and the SLAM sample in docs/domains.md,
-verbatim on synthetic data, so a sample that stops matching the API fails here."""
+"""Execute the README's selection and SLAM code samples verbatim on synthetic data, so a
+sample that stops matching the API fails here."""
 from __future__ import annotations
 
 import math
@@ -110,8 +110,7 @@ def _write_slam_export(directory: Path) -> None:
     export_slam_output(output, directory, sample_hz=10.0)
 
 
-@pytest.mark.parametrize("path", ["README.md", "docs/domains.md"])
-def test_slam_stats_and_evidence_samples_run(path, tmp_path, monkeypatch):
+def test_slam_stats_and_evidence_samples_run(tmp_path, monkeypatch):
     pytest.importorskip("matplotlib")
     import matplotlib
 
@@ -119,5 +118,5 @@ def test_slam_stats_and_evidence_samples_run(path, tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     _write_slam_export(tmp_path / "slam-export")
     namespace: dict = {}
-    exec(_block(path, "gameplay.slam_reconstruct("), namespace)
+    exec(_block("README.md", "gameplay.slam_reconstruct("), namespace)
     assert type(namespace["report"]).__name__ == "StatsReport"

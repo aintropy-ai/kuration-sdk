@@ -3,8 +3,8 @@
 Thanks for helping improve kuration-sdk. Contributions may include bug fixes, adapters,
 selection methods, documentation, tests, and runnable examples.
 
-For user and integrator questions, see [SUPPORT.md](https://aintropy-ai.github.io/kuration-sdk/support/). Project ownership, decisions,
-and release responsibilities are described in [GOVERNANCE.md](https://aintropy-ai.github.io/kuration-sdk/governance/).
+For user and integrator questions, see [SUPPORT.md](SUPPORT.md). Project ownership, decisions,
+and release responsibilities are described in [GOVERNANCE.md](GOVERNANCE.md).
 
 ## Development setup
 
@@ -44,8 +44,8 @@ heavy integrations should be lazy and should raise a clear installation hint whe
 - Prefer `.bin()` and `.sample()` in new pipeline code. `.organize()` and `.curate()` are
   compatibility aliases and must not be removed without a documented migration.
 
-See [docs/architecture.md](https://aintropy-ai.github.io/kuration-sdk/architecture/) for the data contracts and
-[docs/customization.md](https://aintropy-ai.github.io/kuration-sdk/customization/) for supported extension points.
+See the [earlier architecture page](https://github.com/aintropy-ai/kuration-sdk/blob/ff40606f37c95e16b8daafb84a90108241097ddf/docs/architecture.md) for the data contracts and
+[docs/add-ons.md](docs/add-ons.md) for supported extension points.
 
 ## Making a change
 
@@ -57,8 +57,9 @@ Keep public interfaces synchronized across:
 
 - generic implementation and exports in `src/kuration/core/`;
 - maintained domain implementation in `src/kuration/gameplay/`;
-- exact signatures in [docs/api.md](https://aintropy-ai.github.io/kuration-sdk/api/);
-- pipeline behavior in [docs/pipeline.md](https://aintropy-ai.github.io/kuration-sdk/pipeline/);
+- exact signatures in [docs/functions.md](docs/functions.md), written by
+  `scripts/make_function_list.py`;
+- pipeline behavior in [docs/options.md](docs/options.md);
 - runnable examples when the recommended workflow changes;
 - artifact or job schema versions when serialized contracts change.
 
@@ -85,8 +86,9 @@ Use the narrowest supported seam for the behavior:
 | Package a reusable `OutputSpec` policy | output preset |
 
 Do not add dataset-specific parsing, model imports, or storage branches to the generic pipeline
-when one of these seams fits. See [docs/customization.md](https://aintropy-ai.github.io/kuration-sdk/customization/) for descriptors,
-isolated registries, discovery, and versioning.
+when one of these seams fits. See [docs/add-ons.md](docs/add-ons.md) for examples, and the
+[earlier customization page](https://github.com/aintropy-ai/kuration-sdk/blob/ff40606f37c95e16b8daafb84a90108241097ddf/docs/customization.md) for descriptors, isolated registries, discovery,
+and versioning.
 
 ### Compositional operators
 
@@ -396,7 +398,7 @@ errors. Documentation has one canonical home; summarize and link instead of dupl
 explanation across pages.
 
 Any new public object exported through `kuration.__all__`, or any new public `Pipeline` method,
-must be documented in `docs/api.md`. User-facing behavior should include a minimal example or a
+must be listed in `docs/functions.md`. Run `python scripts/make_function_list.py` to add it. User-facing behavior should include a minimal example or a
 link to a runnable one.
 
 ## Pull requests
@@ -418,5 +420,5 @@ by migration guidance when they affect public APIs, jobs, or stored artifacts.
 ## Releases
 
 Contributors should not publish package artifacts. Maintainers release through the trusted PyPI
-workflow described in [docs/releasing.md](https://aintropy-ai.github.io/kuration-sdk/releasing/). The project license and author
+workflow described in the [earlier releasing page](https://github.com/aintropy-ai/kuration-sdk/blob/ff40606f37c95e16b8daafb84a90108241097ddf/docs/releasing.md). The project license and author
 metadata (Apache-2.0, see `LICENSE`) are recorded in `pyproject.toml`.

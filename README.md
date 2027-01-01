@@ -30,7 +30,7 @@ be rebuilt. It works on the visual as well as metadata domain data simultaneousl
 The SDK is built around **operators** — named pipeline steps that measure a per-window feature, filter windows out, or select which windows to keep. 
 An **operator** is a named, discoverable pipeline step (an analyzer, a transform, a
 scorer, a filter, ...) that you chain onto a `kuration.input(...)` pipeline; see
-[Operators](https://aintropy-ai.github.io/kuration-sdk/operators/) for the full registry. The six use cases below are ready-made
+[Operators](https://aintropy-ai.github.io/kuration-sdk/add-ons/) for the full registry. The six use cases below are ready-made
 curation jobs built from those operators — three gameplay/video-specific, three general-purpose
 selection recipes for Physical AI videos, built into the SDK (`kuration.selection`).
 Each links to a runnable example and, where one exists, a notebook; the `[gameplay]` extra is
@@ -79,7 +79,7 @@ verdict = pipeline.metadata["gameplay"]["action_state_consistency"]["result"]
 ```
 
 `baselines` is the supplied reference (see
-[Action-state consistency](https://aintropy-ai.github.io/kuration-sdk/action-state-consistency/)
+[Action-state consistency](https://aintropy-ai.github.io/kuration-sdk/gameplay/#key-presses-and-the-picture)
 for its shape and `load_baselines_from_reference`). Omit it and pass `controls=[...]` alone for the
 self-calibrated mode, which flags the clip that disagrees with the rest of the corpus. A
 runnable end-to-end version is
@@ -161,7 +161,7 @@ Cluster the windows in a multi-axis feature space and sample equally from each c
 Each of the three general-purpose recipes above is also available as a direct dataclass
 (`kuration.selection.BalancedSelector`, `RareEventCoverage`, `DiverseSubset`) for standalone use,
 or as a `{"type": "BalancedSelector", ...}`-style config-dict entry for
-`kuration.selection.run(...)` — see [`docs/selection.md`](https://aintropy-ai.github.io/kuration-sdk/selection/) for the full
+`kuration.selection.run(...)` — see [`docs/options.md`](https://aintropy-ai.github.io/kuration-sdk/options/#shortcuts) for the full
 parameter reference and the config-driven runner.
 
 ## Examples
@@ -216,7 +216,7 @@ Two: `anomaly` (Isolation Forest), `dedup` (SemDeDup).
 
 Core methods used by the shipped operations: `.window()`, `.measure()`, `.filter()`, `.bin()`, `.sample()`, `.split()`, `.output()`, `.options()`, `.describe()`, `.collect()`. Pipeline exposes additional methods for tagging, scoring, video joins, previewing, and lifecycle stats.
 
-Full inventory with parameters, extras, and runtime dependencies at [`docs/operator-inventory.md`](https://aintropy-ai.github.io/kuration-sdk/operator-inventory/).
+Full inventory with parameters, extras, and runtime dependencies at [`docs/functions.md`](https://aintropy-ai.github.io/kuration-sdk/functions/).
 
 Every gallery operation is transparent about the primitives it calls. Run `.describe()` on the resulting pipeline and you see the exact chain. Drop the `kuration.selection` imports and your custom pipelines still work. No lock-in.
 
@@ -279,9 +279,8 @@ register_operation_type("OnlyActiveWindows", OnlyActiveWindows)
 ```
 
 For the fuller extension model — compositional vs. transform-backed operators, discovery,
-contract testing — see [`docs/operators.md`](https://aintropy-ai.github.io/kuration-sdk/operators/) and
-[`docs/customization.md`](https://aintropy-ai.github.io/kuration-sdk/customization/); for the config-driven runner shown above, see
-[`docs/selection.md`](https://aintropy-ai.github.io/kuration-sdk/selection/).
+contract testing — see [`docs/add-ons.md`](https://aintropy-ai.github.io/kuration-sdk/add-ons/); for the config-driven runner shown above, see
+[`docs/options.md`](https://aintropy-ai.github.io/kuration-sdk/options/#shortcuts).
 
 
 ## Getting started
@@ -382,27 +381,26 @@ class. See each operator's worked example and clip in [Use cases](#use-cases) be
 
 | Use case | Category | What it does | Runnable | Notebook |
 |---|---|---|---|---|
-| [Action-state consistency](https://aintropy-ai.github.io/kuration-sdk/action-state-consistency/) | Gameplay | Verdict on whether a key press produced the state change the training data claims — consistent / inconsistent / inconclusive. | [`07_action_state_consistency.py`](https://github.com/aintropy-ai/kuration-sdk/blob/main/examples/07_action_state_consistency.py) | — |
-| [Collision awareness](https://aintropy-ai.github.io/kuration-sdk/collision/) | Gameplay | Finds and classifies wall-hits so they can be oversampled relative to their natural, very low base rate. | — | — |
-| [SLAM motion diversity and quality](https://aintropy-ai.github.io/kuration-sdk/slam/) | Gameplay | Reconstructs a camera's 3D path from raw video; scores windows for gaps/impossible motion/scale and bins by path length, turning, and spatial extent. | [`06_gameplay_operator_methods.py`](https://github.com/aintropy-ai/kuration-sdk/blob/main/examples/06_gameplay_operator_methods.py), [`slam_kurious.ipynb`](https://github.com/aintropy-ai/kuration-sdk/blob/main/examples/notebooks/slam_kurious.ipynb) | — |
-| [Spatial coverage](https://aintropy-ai.github.io/kuration-sdk/selection/#balancedselector-cover-the-whole-range-of-a-signal) | General | Samples equally across a chosen axis (turning, path length, ...) so harder motions aren't crowded out. | `pipeline.balanced_selector(feature=..., of=..., bins=..., count=...)` | — |
-| [Rare-event coverage](https://aintropy-ai.github.io/kuration-sdk/selection/#rareeventcoverage-dont-let-rare-events-get-diluted) | General | Oversamples rare events (like collisions) relative to their natural base rate. | `pipeline.rare_event_coverage(of=..., count=...)` | — |
-| [Diversity sampling](https://aintropy-ai.github.io/kuration-sdk/selection/#diversesubset-compress-without-losing-coverage) | General | Clusters in feature space and samples equally from each cluster so redundant windows don't crowd out diverse ones. | `pipeline.diverse_subset(features=..., count=...)` | — |
+| [Action-state consistency](https://aintropy-ai.github.io/kuration-sdk/gameplay/#key-presses-and-the-picture) | Gameplay | Verdict on whether a key press produced the state change the training data claims — consistent / inconsistent / inconclusive. | [`07_action_state_consistency.py`](https://github.com/aintropy-ai/kuration-sdk/blob/main/examples/07_action_state_consistency.py) | — |
+| [Collision awareness](https://aintropy-ai.github.io/kuration-sdk/gameplay/#wall-collisions) | Gameplay | Finds and classifies wall-hits so they can be oversampled relative to their natural, very low base rate. | — | — |
+| [SLAM motion diversity and quality](https://aintropy-ai.github.io/kuration-sdk/gameplay/#camera-path) | Gameplay | Reconstructs a camera's 3D path from raw video; scores windows for gaps/impossible motion/scale and bins by path length, turning, and spatial extent. | [`06_gameplay_operator_methods.py`](https://github.com/aintropy-ai/kuration-sdk/blob/main/examples/06_gameplay_operator_methods.py), [`slam_kurious.ipynb`](https://github.com/aintropy-ai/kuration-sdk/blob/main/examples/notebooks/slam_kurious.ipynb) | — |
+| [Spatial coverage](https://aintropy-ai.github.io/kuration-sdk/options/#shortcuts) | General | Samples equally across a chosen axis (turning, path length, ...) so harder motions aren't crowded out. | `pipeline.balanced_selector(feature=..., of=..., bins=..., count=...)` | — |
+| [Rare-event coverage](https://aintropy-ai.github.io/kuration-sdk/options/#shortcuts) | General | Oversamples rare events (like collisions) relative to their natural base rate. | `pipeline.rare_event_coverage(of=..., count=...)` | — |
+| [Diversity sampling](https://aintropy-ai.github.io/kuration-sdk/options/#shortcuts) | General | Clusters in feature space and samples equally from each cluster so redundant windows don't crowd out diverse ones. | `pipeline.diverse_subset(features=..., count=...)` | — |
 
 ## Choose your path
 
 | I want to… | Start here |
 |---|---|
-| Build my first curated dataset | [Quickstart](https://aintropy-ai.github.io/kuration-sdk/quickstart/) |
-| Understand the product and its data model | [Core concepts](https://aintropy-ai.github.io/kuration-sdk/overview/) |
-| Find the right pipeline operation | [Pipeline guide](https://aintropy-ai.github.io/kuration-sdk/pipeline/) |
-| Solve a task such as streaming, cloud output, or comparison | [Recipe cookbook](https://aintropy-ai.github.io/kuration-sdk/usage/) |
-| Integrate a data format | [Adapters](https://aintropy-ai.github.io/kuration-sdk/adapters/) |
-| Build a reusable operator or transform | [Operators](https://aintropy-ai.github.io/kuration-sdk/operators/) |
-| Run checked JSON jobs and CLIs | [Job and CLI reference](https://aintropy-ai.github.io/kuration-sdk/jobs/) |
-| Operate or audit generated artifacts | [Output and integrity](https://aintropy-ai.github.io/kuration-sdk/output/) |
-| Look up an exact Python signature | [API reference](https://aintropy-ai.github.io/kuration-sdk/api/) |
-| Understand internals and extension boundaries | [Architecture](https://aintropy-ai.github.io/kuration-sdk/architecture/) |
+| Build my first curated dataset | [Electricity walkthrough](https://aintropy-ai.github.io/kuration-sdk/electricity/) |
+| Understand the product and its data model | [Start here](https://aintropy-ai.github.io/kuration-sdk/) |
+| Find the right pipeline operation | [Features](https://aintropy-ai.github.io/kuration-sdk/features/) |
+| Solve a task such as streaming, cloud output, or comparison | [Everything else](https://aintropy-ai.github.io/kuration-sdk/more/) |
+| Integrate a data format | [Sources and formats](https://aintropy-ai.github.io/kuration-sdk/sources/) |
+| Build a reusable operator or transform | [Write your own add-ons](https://aintropy-ai.github.io/kuration-sdk/add-ons/) |
+| Run checked JSON jobs and CLIs | [Settings files and commands](https://aintropy-ai.github.io/kuration-sdk/settings-files/) |
+| Operate or audit generated artifacts | [Options: saving](https://aintropy-ai.github.io/kuration-sdk/options/#save) |
+| Look up an exact Python signature | [Function list](https://aintropy-ai.github.io/kuration-sdk/functions/) |
 
 The **[documentation home](https://aintropy-ai.github.io/kuration-sdk/)** groups the complete documentation by getting
 started, guides, extensions, operations, and reference.
@@ -452,7 +450,7 @@ functions across 97 test files, including property-based invariants, wheel insta
 every CLI entry point, and integration paths for Zarr, PyTorch, Hugging Face, PyAV, and Ray.
 
 The SDK is a `0.x` beta. The supported surface and deprecation rules are documented in the
-**[compatibility policy](https://aintropy-ai.github.io/kuration-sdk/compatibility/)**. See
+**[compatibility policy](https://aintropy-ai.github.io/kuration-sdk/more/#upgrading)**. See
 [SECURITY.md](https://github.com/aintropy-ai/kuration-sdk/blob/main/SECURITY.md) for private
 reporting and runtime trust boundaries,
 [CHANGELOG.md](https://github.com/aintropy-ai/kuration-sdk/blob/main/CHANGELOG.md) for notable

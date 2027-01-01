@@ -145,7 +145,7 @@ def resolve_analyzer(name: str, analyzer: Any, *, schema, inputs=None, batch_siz
     if not meta["inputs"] and not inputs:
         raise ValueError(
             f"{label} declares no field:/media: inputs, so it cannot be driven over a tick "
-            "stream; register it with inputs=(...) (see docs/customization.md) or pass "
+            "stream; register it with inputs=(...) (see docs/add-ons.md) or pass "
             "inputs=(...) at the call site")
     from .transforms import resolve_stream_inputs
 
@@ -278,7 +278,7 @@ def run_stream_analyzer(
                 if isinstance(analyzer, DatasetAnalyzer) else "")
         raise ValueError(
             f"analyzer {name!r} cannot run on a tick stream because it has no callable "
-            f"add_batch(batch, ctx) hook;{hint or ' see docs/customization.md'}")
+            f"add_batch(batch, ctx) hook;{hint or ' see docs/add-ons.md'}")
     call = resolve_analyzer(name, analyzer, schema=schema, inputs=inputs,
                             batch_size=batch_size, device=device)
     from .media import media_provider_for
@@ -533,7 +533,7 @@ class SplitLeakageAnalyzer:
     description="Audit source and group assignments for train/test split leakage",
     parameters=SPLIT_LEAKAGE_PARAMETERS,
     capabilities={"stateful": True, "cross_segment": True},
-    documentation="https://aintropy-ai.github.io/kuration-sdk/customization/#stateful-analyzers",
+    documentation="https://aintropy-ai.github.io/kuration-sdk/people/#5-final-outputs",
     version="1",
 )
 def _split_leakage_analyzer(*, check_groups: bool = True) -> SplitLeakageAnalyzer:

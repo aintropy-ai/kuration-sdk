@@ -1,8 +1,8 @@
 # kuration — design & build log
 
 Status: **built and standalone.** This is the design rationale + what shipped, kept as the
-project's roadmap record. For live API detail see `docs/` (architecture, schema, dsl, adapters,
-strategies, output) and `examples/`; for orientation see `README.md` and `docs/overview.md`.
+project's roadmap record. For live API detail see `docs/` (sources, options, settings-files,
+add-ons, functions) and `examples/`; for orientation see `README.md` and `docs/index.md`.
 
 `kuration` was extracted from a CS2→world-model curation pipeline (`asg2diamond`) and
 generalized into a dataset-agnostic SDK. The original `asg2diamond` is a separate codebase and
@@ -63,7 +63,7 @@ Four data contracts connect the stages (and *are* the architecture): `Tick` (can
 per-timestep record — the adapter's only output), `WindowBuffer` (one window as `(T,E,D)`
 arrays — all a compiled metric sees), `Segment` (window metadata + generic
 `features`/`bin`/`tags`/`group`), `Track` (one entity's timestep sequence — the output unit).
-Depth: `docs/architecture.md`.
+Depth: [`docs/architecture.md`](https://github.com/aintropy-ai/kuration-sdk/blob/ff40606f37c95e16b8daafb84a90108241097ddf/docs/architecture.md) (earlier docs).
 
 ---
 

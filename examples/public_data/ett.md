@@ -96,4 +96,4 @@ granularity of a single window.
 - Add `.filter("load", ">=", 5.0)` to drop idle days before binning.
 - Add `.split(test=0.2)` once you have more than one recording; with a single source there is
   nothing to hold out.
-- `docs/pipeline.md` documents every operator; `docs/jobs.md` documents the CLI equivalents.
+- `docs/options.md` documents every setting; `docs/settings-files.md` documents the CLI equivalents.
