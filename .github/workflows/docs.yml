@@ -16,6 +16,7 @@ on:
       - SECURITY.md
       - SUPPORT.md
       - mkdocs.yml
+      - scripts/docs_redirects.py
       - pyproject.toml
       - .github/workflows/docs.yml
   workflow_dispatch:
