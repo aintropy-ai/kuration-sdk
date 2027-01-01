@@ -38,6 +38,9 @@ theme:
 plugins:
   - search
 
+hooks:
+  - scripts/docs_redirects.py
+
 markdown_extensions:
   - admonition
   - attr_list
